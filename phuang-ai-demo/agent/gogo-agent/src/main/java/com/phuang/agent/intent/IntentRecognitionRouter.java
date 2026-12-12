@@ -22,7 +22,7 @@ import java.util.regex.Pattern;
  *   <li>L2 向量相似度匹配：目标延迟 &lt; 100ms；命中即短路；</li>
  *   <li>L3 由调用方在返回 {@link Optional#empty()} 时委派给原 LLM 意图识别 Agent。</li>
  * </ol>
- *
+ * </p>
  * <p>每次路由都会记录每层耗时，便于上线后通过日志观察命中率与延迟分布。</p>
  *
  * @author huangpeng
@@ -31,13 +31,19 @@ import java.util.regex.Pattern;
 @Component
 public class IntentRecognitionRouter {
 
-    /** L1 软目标延迟（ms），仅用于日志告警。 */
+    /**
+     * L1 软目标延迟（ms），仅用于日志告警。
+     */
     private static final long L1_TARGET_MS = 50;
 
-    /** L2 软目标延迟（ms），仅用于日志告警。 */
+    /**
+     * L2 软目标延迟（ms），仅用于日志告警。
+     */
     private static final long L2_TARGET_MS = 100;
 
-    /** 日志中字符串截断最大长度 */
+    /**
+     * 日志中字符串截断最大长度
+     */
     private static final int LOG_TRUNCATE_LENGTH = 80;
 
     /**
@@ -48,10 +54,14 @@ public class IntentRecognitionRouter {
      */
     private static final Pattern MULTI_INTENT_CONJUNCTION = Pattern.compile(IntentRuleMatcher.STRONG_CONJUNCTIONS);
 
-    /** L0 生效的最小句长：短句即使含连词也大概率是单意图（如"顺便问下餐标"）。 */
+    /**
+     * L0 生效的最小句长：短句即使含连词也大概率是单意图（如"顺便问下餐标"）
+     */
     private static final int MULTI_INTENT_MIN_LENGTH = 10;
 
-    /** 连词至少要出现在句中（而非句首）才算多意图信号，句首连词多为口语衔接词。 */
+    /**
+     * 连词至少要出现在句中（而非句首）才算多意图信号，句首连词多为口语衔接词
+     */
     private static final int MULTI_INTENT_MIN_CONJUNCTION_OFFSET = 4;
 
     @Resource
@@ -109,8 +119,7 @@ public class IntentRecognitionRouter {
             warnIfSlow("L2", l2Ms, L2_TARGET_MS);
             return vectorHit;
         }
-        log.info("[INTENT_ROUTER] L1/L2 miss, will fall through to L3 (q='{}', L1={}ms, L2={}ms)",
-                truncate(normalized), l1Ms, l2Ms);
+        log.info("[INTENT_ROUTER] L1/L2 miss, will fall through to L3 (q='{}', L1={}ms, L2={}ms)", truncate(normalized), l1Ms, l2Ms);
         return Optional.empty();
     }
 
@@ -121,7 +130,7 @@ public class IntentRecognitionRouter {
      * 2. 含 {@link #MULTI_INTENT_CONJUNCTION} 中的并列/顺承连词；
      * 3. 连词出现位置 ≥ {@link #MULTI_INTENT_MIN_CONJUNCTION_OFFSET}（排除句首衔接词）
      * <p>
-     *  误判的代价只是走 L3 慢路径,不会路由错误
+     * 误判的代价只是走 L3 慢路径,不会路由错误
      * </p>
      */
     static boolean hasMultiIntentSignal(String text) {
