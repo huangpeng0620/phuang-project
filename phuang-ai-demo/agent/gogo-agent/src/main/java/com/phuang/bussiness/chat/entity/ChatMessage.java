@@ -59,7 +59,7 @@ public class ChatMessage {
     private Integer deleted;
 
 
-    public ChatMessage(String messageId, String conversationId, ChatMessageRole role, String content,
+    public  ChatMessage(String messageId, String conversationId, ChatMessageRole role, String content,
                        String agentName, String extra) {
         this.messageId = messageId;
         this.conversationId = conversationId;
