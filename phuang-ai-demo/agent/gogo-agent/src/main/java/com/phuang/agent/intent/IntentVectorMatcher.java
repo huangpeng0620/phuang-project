@@ -15,16 +15,12 @@ import java.util.Optional;
  * L2 向量相似度匹配器
  *
  * <p>
- *     使用 {@code intentRouterKnowledge} 知识库（见{@link IntentRouterKnowledgeConfig}）执行 Top-2 检索：
+ * 使用 {@code intentRouterKnowledge} 知识库（见{@link IntentRouterKnowledgeConfig}）执行 Top-2 检索：
  * top-1 相似度 &gt;= {@link #DEFAULT_SCORE_THRESHOLD} 时为命中候选，再用 top-2 做歧义校验:
  * 若 top-1/top-2 分属不同意图且分差 &lt; {@link #DEFAULT_SCORE_MARGIN}，视为多意图/意图摇摆，放行到 L3, embedding 计算与检索都走
  * {@link io.agentscope.core.embedding.dashscope.DashScopeTextEmbedding} 远程接口, 因此 L2 仍然要走一次网络, 但与 L3 完整 ReAct 推理相比成本和延迟都低一个量级
  * </p>
  *
- * <p>
- *     本类不使用 {@code @Component}，因为容器中存在多个 {@link Knowledge} bean（RAG 景点/政策库 + 本意图路由库），构造函数参数自动注入会因类型不唯一而失败。
- * bean 注册在 {@link IntentRouterKnowledgeConfig} 中完成
- * </p>
  * @author huangpeng
  */
 @Slf4j
@@ -53,32 +49,10 @@ public class IntentVectorMatcher {
 
     private double scoreMargin;
 
-    public IntentVectorMatcher(Knowledge knowledge) {
-        this(knowledge, DEFAULT_SCORE_THRESHOLD);
-    }
-
-    public IntentVectorMatcher(Knowledge knowledge, double scoreThreshold) {
+    public IntentVectorMatcher(@Qualifier("intentRouterKnowledge") Knowledge knowledge) {
         this.knowledge = knowledge;
-        this.scoreThreshold = scoreThreshold;
+        this.scoreThreshold = DEFAULT_SCORE_THRESHOLD;
         this.scoreMargin = DEFAULT_SCORE_MARGIN;
-    }
-
-    /**
-     * 设置相似度阈值，便于外部动态调整（未接入配置中心，保留扩展点）
-     */
-    public void setScoreThreshold(double scoreThreshold) {
-        if (scoreThreshold < 0.0 || scoreThreshold > 1.0) {
-            throw new IllegalArgumentException("scoreThreshold must be in [0, 1]");
-        }
-        this.scoreThreshold = scoreThreshold;
-    }
-
-    public double getScoreThreshold() {
-        return scoreThreshold;
-    }
-
-    public double getScoreMargin() {
-        return scoreMargin;
     }
 
     /**

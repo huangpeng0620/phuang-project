@@ -151,15 +151,11 @@ public class IntentRecognitionAgent extends AgentBase {
     @Override
     protected Mono<Msg> handleInterrupt(InterruptContext context, Msg... originalArgs) {
         // 单轮 LLM 调用无内部循环可续跑，被中断时直接返回中文中断提示
-        return Mono.just(buildInterruptMsg());
-    }
-
-    private static Msg buildInterruptMsg() {
-        return Msg.builder()
+        return Mono.just(Msg.builder()
                 .name(NAME)
                 .role(MsgRole.ASSISTANT)
                 .content(TextBlock.builder().text("已停止意图识别").build())
                 .generateReason(GenerateReason.INTERRUPTED)
-                .build();
+                .build());
     }
 }

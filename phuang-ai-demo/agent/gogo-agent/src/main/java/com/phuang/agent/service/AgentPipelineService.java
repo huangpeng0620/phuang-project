@@ -23,7 +23,7 @@ import java.util.List;
 public class AgentPipelineService {
 
     /**
-     * 问题改写智能体加载最近多少条 chat_message 作为上下文。
+     * 问题改写智能体加载最近多少条 chat_message 作为上下文
      */
     private static final int RECENT_MESSAGE_LIMIT = 10;
 
@@ -44,7 +44,7 @@ public class AgentPipelineService {
     private List<Msg> buildRewriteInput(String sessionId) {
         List<Msg> messages = new ArrayList<>();
         try {
-            // 因为当前轮用户的输入，在chatController里面已经save到chat_message表，所以这里需要加1，保证能查询到历史的RECENT_MESSAGE_LIMIT条记录
+            // 因为当前轮用户的输入，在 chatController 里面已经保存到 chat_message 表，所以这里需要加1，保证能查询到历史的 RECENT_MESSAGE_LIMIT 条记录
             List<ChatMessage> history = chatHistoryService.findRecentMessages(sessionId, RECENT_MESSAGE_LIMIT + 1);
             if (!history.isEmpty()) {
                 log.debug("[PIPELINE] 已加载 {} 条 chat_message 历史用于问题改写 sessionId={}", history.size(), sessionId);
@@ -62,7 +62,7 @@ public class AgentPipelineService {
                         .build());
             }
         } catch (Exception e) {
-            log.warn("[PIPELINE] 加载 chat_message 历史失败，仅使用本轮输入 sessionId={}: {}", sessionId, e.getMessage());
+            log.error("[PIPELINE] 加载 chat_message 历史失败，仅使用本轮输入 sessionId={}: {}", sessionId, e.getMessage());
         }
         return messages;
     }

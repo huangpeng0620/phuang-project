@@ -1,7 +1,6 @@
 package com.phuang.agent.config;
 
 import com.phuang.agent.intent.IntentCategory;
-import com.phuang.agent.intent.IntentVectorMatcher;
 import io.agentscope.core.embedding.EmbeddingModel;
 import io.agentscope.core.embedding.dashscope.DashScopeTextEmbedding;
 import io.agentscope.core.message.TextBlock;
@@ -94,21 +93,6 @@ public class IntentRouterKnowledgeConfig {
     public Map<IntentCategory, List<String>> intentCategoryExamples() {
         Map<IntentCategory, List<String>> snapshot = new LinkedHashMap<>(categoryExamples);
         return snapshot;
-    }
-
-    /**
-     * 显式装配 L2 向量匹配器
-     *
-     * <p>
-     *    不使用  @Component 让 Spring 扫描的原因:
-     *   容器中已存在多个 {@link Knowledge} bean（{@link RagKnowledgeConfig} 暴露的景点 / 政策库 +
-     * 本配置的意图路由库），构造函数参数自动注入会因类型不唯一而失败（启动期
-     * 报 {@code BeanInstantiationException: No default constructor found}）。
-     * 这里通过参数名 {@code intentRouterKnowledge} 精确指定依赖。</p>
-     */
-    @Bean(name = "intentVectorMatcher")
-    public IntentVectorMatcher intentVectorMatcher(Knowledge intentRouterKnowledge) {
-        return new IntentVectorMatcher(intentRouterKnowledge);
     }
 
     @PostConstruct

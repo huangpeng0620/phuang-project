@@ -138,7 +138,7 @@ public class IntentRecognitionRouter {
             return false;
         }
         Matcher matcher = MULTI_INTENT_CONJUNCTION.matcher(text);
-        //return matcher.find() && matcher.start() >= MULTI_INTENT_MIN_CONJUNCTION_OFFSET;
+        //return matcher.find() && matcher.start() >= M ULTI_INTENT_MIN_CONJUNCTION_OFFSET;
         /**
          * find(MULTI_INTENT_MIN_CONJUNCTION_OFFSET) 表示从下标 4 (第 5 个字符)开始找, 找到任意一个强连词就返回 true, 一直找到末尾也没有就返回 false
          */
