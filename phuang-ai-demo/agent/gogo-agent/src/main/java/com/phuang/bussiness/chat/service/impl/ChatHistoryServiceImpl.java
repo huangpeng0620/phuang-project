@@ -23,8 +23,8 @@ import java.util.stream.Collectors;
 
 /**
  *
- * @description ChatHistoryService
  * @author huangpeng
+ * @description ChatHistoryService
  * @since 2026/11/25
  */
 @Slf4j
@@ -33,7 +33,9 @@ public class ChatHistoryServiceImpl implements ChatHistoryService {
 
     private static final String DEFAULT_TITLE = "新对话";
 
-    /** 对话标题最大字符数 */
+    /**
+     * 对话标题最大字符数
+     */
     private static final int TITLE_MAX_LENGTH = 24;
 
     @Resource
@@ -44,6 +46,7 @@ public class ChatHistoryServiceImpl implements ChatHistoryService {
 
     /**
      * 查询某用户的所有会话，按最后更新时间倒序
+     *
      * @param userId 用户ID
      * @return 会话视图列表
      */
@@ -59,8 +62,9 @@ public class ChatHistoryServiceImpl implements ChatHistoryService {
 
     /**
      * 查询某会话下的所有消息（需校验会话属于当前用户）
+     *
      * @param conversationId 会话ID
-     * @param userId 用户ID
+     * @param userId         用户ID
      * @return
      */
     public List<MessageView> listMessages(String conversationId, String userId) {
@@ -80,7 +84,7 @@ public class ChatHistoryServiceImpl implements ChatHistoryService {
      * 查询某会话下最近 N 条消息（按时间正序返回）
      *
      * <p>
-     *     用于问题改写智能体加载跨 Agent 的全量对话上下文
+     * 用于问题改写智能体加载跨 Agent 的全量对话上下文
      * </p>
      *
      * @param conversationId 会话 ID
@@ -107,8 +111,8 @@ public class ChatHistoryServiceImpl implements ChatHistoryService {
      * 保存一条用户消息,同时创建/更新会话标题
      *
      * @param conversationId 会话ID
-     * @param userId 用户ID
-     * @param content 消息内容
+     * @param userId         用户ID
+     * @param content        消息内容
      */
     @Override
     @Transactional(rollbackFor = Exception.class)
@@ -168,9 +172,10 @@ public class ChatHistoryServiceImpl implements ChatHistoryService {
 
     /**
      * 更新会话标题
+     *
      * @param conversationId 会话ID
-     * @param userId 用户ID
-     * @param title 标题
+     * @param userId         用户ID
+     * @param title          标题
      */
     @Override
     @Transactional(rollbackFor = Exception.class)
@@ -198,8 +203,9 @@ public class ChatHistoryServiceImpl implements ChatHistoryService {
 
     /**
      * 删除会话及其消息（逻辑删除）
+     *
      * @param conversationId 会话ID
-     * @param userId 用户ID
+     * @param userId         用户ID
      */
     @Transactional(rollbackFor = Exception.class)
     @Override

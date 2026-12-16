@@ -1,6 +1,10 @@
 package com.phuang.agent;
 
 import com.alibaba.fastjson2.JSON;
+import com.phuang.agent.common.PromptLoader;
+import com.phuang.agent.hook.ActiveAgentPersistenceHook;
+import com.phuang.agent.hook.AgentExecutionLoggerHook;
+import com.phuang.agent.hook.ProgressNotifierHook;
 import com.phuang.agent.intent.IntentRecognitionResult;
 import com.phuang.agent.intent.IntentRecognitionRouter;
 import io.agentscope.core.agent.AgentBase;
@@ -22,7 +26,7 @@ import java.util.Optional;
 /**
  *
  * @author huangpeng
- * @description IntentRecognitionAgent
+ * @description 意图识别智能体
  * @since 2026/12/12
  */
 @Slf4j
@@ -36,21 +40,16 @@ public class IntentRecognitionAgent extends AgentBase {
 
     private final IntentRecognitionRouter router;
 
-
-    public IntentRecognitionAgent(
-            @Qualifier("stableModel") Model stableModel,
-            IntentRecognitionRouter router,
-            AgentExecutionLoggerHook executionLoggerHook,
-            ProgressNotifierHook progressNotifierHook,
-            ActiveAgentPersistenceHook activeAgentPersistenceHook) {
-        super(NAME,
-                "差旅对话意图识别与路由决策（L1/L2/L3 三层）",
-                true,
+    public IntentRecognitionAgent(@Qualifier("stableModel") Model stableModel,
+                                  IntentRecognitionRouter router,
+                                  AgentExecutionLoggerHook executionLoggerHook,
+                                  ProgressNotifierHook progressNotifierHook,
+                                  ActiveAgentPersistenceHook activeAgentPersistenceHook) {
+        super(NAME, "差旅对话意图识别与路由决策（L1/L2/L3 三层）", true,
                 List.of(executionLoggerHook, progressNotifierHook, activeAgentPersistenceHook));
         this.stableModel = stableModel;
         this.router = router;
     }
-
 
     @Override
     protected Mono<Msg> doCall(List<Msg> msgs) {
@@ -73,7 +72,6 @@ public class IntentRecognitionAgent extends AgentBase {
         // L1/L2 未命中（或空输入）--->   走 L3 LLM 兜底
         log.debug("[INTENT_RECOGNITION] L1/L2 未命中，转交 L3 LLM 兜底");
         return callLlmFallback(msgs);
-        return null;
     }
 
     /**

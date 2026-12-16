@@ -22,3 +22,11 @@ sa-token.is-read-header: true # 是否从 header 中读取 token
 spring.data.redis.host: 8.136.10.85
 spring.data.redis.port: 6379
 spring.data.redis.password: Hya260511
+
+# 百炼记忆库配置
+agentscope.dashscope.api-key: @dashscope.api.key@
+agentscope.bailian.memory-library-id: xxxxxxxx # 记得改成你自己的
+agentscope.bailian.access-key-id: xxxxxxxx # 记得改成你自己的
+agentscope.bailian.access-key-secret: xxxxxxxx # 记得改成你自己的
+agentscope.bailian.workspace-id: xxxxxxxx # 记得改成你自己的
+agentscope.bailian.index-id: xxxxxxxx # 记得改成你自己的

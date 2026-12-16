@@ -1,0 +1,123 @@
+package com.phuang.agent;
+
+import com.phuang.agent.common.PromptLoader;
+import com.phuang.agent.context.AgentSessionContext;
+import com.phuang.agent.context.AgentSessionContextHolder;
+import com.phuang.agent.hook.AgentExecutionLoggerHook;
+import com.phuang.agent.hook.ProgressNotifierHook;
+import com.phuang.agent.hook.SessionPersistenceHook;
+import com.phuang.agent.memory.AgentMemoryFactory;
+import com.phuang.agent.memory.TravelPreferenceLongTermMemoryFactory;
+import io.agentscope.core.ReActAgent;
+import io.agentscope.core.hook.PendingToolRecoveryHook;
+import io.agentscope.core.memory.LongTermMemory;
+import io.agentscope.core.memory.LongTermMemoryMode;
+import io.agentscope.core.memory.autocontext.AutoContextHook;
+import io.agentscope.core.model.ExecutionConfig;
+import io.agentscope.core.model.GenerateOptions;
+import io.agentscope.core.model.Model;
+import io.agentscope.core.plan.PlanNotebook;
+import io.agentscope.core.tool.ToolExecutionContext;
+import io.agentscope.core.tool.Toolkit;
+import jakarta.annotation.Resource;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.context.ApplicationContext;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.context.annotation.Scope;
+
+import java.time.Duration;
+import java.util.List;
+
+/**
+ *
+ * @author huangpeng
+ * @description 主智能体
+ * @since 2026/12/16
+ */
+@Slf4j
+@Configuration("masterAgentConfiguration")
+public class MasterAgent {
+
+    /**
+     * 主 Agent 工具执行超时（分钟）
+     */
+    private static final int TOOL_TIMEOUT_MINUTES = 15;
+
+    /**
+     * 主 Agent 最大推理迭代次数
+     */
+    private static final int MAX_ITERATIONS = 15;
+
+    @Autowired
+    @Qualifier("strongModel")
+    private Model strongModel;
+
+    @Autowired
+    @Qualifier("stableModel")
+    private Model stableModel;
+
+    @Resource
+    private ApplicationContext context;
+
+    @Resource
+    private AgentExecutionLoggerHook executionLoggerHook;
+
+    @Resource
+    private ProgressNotifierHook progressNotifierHook;
+
+    @Resource
+    private SessionPersistenceHook sessionPersistenceHook;
+
+    @Resource
+    private TravelPreferenceLongTermMemoryFactory memoryFactory;
+
+    @Bean(name = "masterAgent")
+    @Scope("prototype")
+    public ReActAgent build() {
+        return buildAgent(null);
+    }
+
+    private ReActAgent buildAgent(PlanNotebook planNotebook) {
+        // 从 ThreadLocal 读取当前会话上下文（由 AgentPipelineService 在创建本 bean 之前投影到当前线程）
+        AgentSessionContext sessionCtx = AgentSessionContextHolder.get();
+        String userId = sessionCtx != null ? sessionCtx.getUserId() : null;
+        LongTermMemory longTermMemory = memoryFactory != null ? memoryFactory.create(userId, 20) : null;
+        //工具上下文
+        ToolExecutionContext toolExecutionContext = sessionCtx != null
+                ? ToolExecutionContext.builder().register(sessionCtx).build()
+                : ToolExecutionContext.empty();
+
+        Toolkit toolkit = new Toolkit();
+        // 支持主动向用户提问（Human-in-the-Loop）
+        //toolkit.registration().tool(new UserInteractionTools()).apply();
+
+
+        ReActAgent.Builder agentBuilder = ReActAgent.builder()
+                .name("MasterAgent")
+                .description("智能差旅主智能体，负责协调行程管理、行程规划、信息查询、预订和报销服务")
+                .model(strongModel)
+                .toolkit(toolkit)
+                .toolExecutionContext(toolExecutionContext)
+                .toolExecutionConfig(ExecutionConfig.builder()
+                        .timeout(Duration.ofMinutes(TOOL_TIMEOUT_MINUTES))
+                        .maxAttempts(3)
+                        .build())
+                // 自动压缩/卸载大工具结果与历史，抑制多轮输入 token 膨胀（需搭配 AutoContextHook）
+                .memory(AgentMemoryFactory.create(stableModel))
+                .longTermMemory(longTermMemory)
+                .longTermMemoryMode(LongTermMemoryMode.AGENT_CONTROL)
+                .hooks(List.of(new AutoContextHook(),
+                        executionLoggerHook, progressNotifierHook, sessionPersistenceHook, new PendingToolRecoveryHook()))
+                .sysPrompt(PromptLoader.load("master-agent-system.md"))
+                .maxIters(MAX_ITERATIONS)
+                .generateOptions(GenerateOptions.builder()
+                        // 开启缓存，框架会自动在每次请求时对 system messages 和 最后一条消息 加上 cache_control （https://bailian.console.aliyun.com/cn-beijing?tab=doc#/doc/?type=model&url=2862577）
+                        .cacheControl(true)
+                        .build());
+        return agentBuilder.build();
+    }
+
+}
