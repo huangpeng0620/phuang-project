@@ -22,16 +22,13 @@ import java.util.*;
 import java.util.stream.Collectors;
 
 /**
- *
- * @author huangpeng
- * @description ChatHistoryService
- * @since 2026/11/25
+ * 会话消息服务
  */
 @Slf4j
 @Service
 public class ChatHistoryServiceImpl implements ChatHistoryService {
 
-    private static final String DEFAULT_TITLE = "新对话";
+    public static final String DEFAULT_TITLE = "新对话";
 
     /**
      * 对话标题最大字符数
@@ -222,6 +219,44 @@ public class ChatHistoryServiceImpl implements ChatHistoryService {
         // 逻辑删除会话记录
         chatConversationMapper.deleteById(conversationId);
         log.info("[CHAT_HISTORY] 删除会话 conversationId={}, userId={}", conversationId, userId);
+    }
+
+    /**
+     * 更新某条消息的用户反馈(feedback 为 null 时表示清空反馈)
+     *
+     * @throws IllegalArgumentException 消息不存在或无权访问
+     */
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public void updateFeedback(String messageId, String userId, String feedback) {
+        ChatMessage message = Optional.ofNullable(chatMessageMapper.selectById(messageId))
+                .orElseThrow(() -> new IllegalArgumentException("消息不存在"));
+        ChatConversation conversation = Optional.ofNullable(chatConversationMapper.selectById(message.getConversationId()))
+                .orElseThrow(() -> new IllegalArgumentException("会话不存在"));
+        if (!Objects.equals(conversation.getUserId(), userId)) {
+            throw new IllegalArgumentException("无权访问该消息");
+        }
+        String normalized = normalizeFeedback(feedback);
+        Instant feedbackAt = normalized == null ? null : Instant.now();
+        int rows = chatMessageMapper.update(new LambdaUpdateWrapper<ChatMessage>()
+                .eq(ChatMessage::getMessageId, messageId)
+                .set(ChatMessage::getFeedback, feedback)
+                .set(ChatMessage::getFeedbackAt, feedbackAt));
+        if (rows == 0) {
+            throw new IllegalArgumentException("消息不存在");
+        }
+        log.info("[CHAT_HISTORY] 更新反馈 messageId={}, feedback={}", messageId, normalized);
+    }
+
+    private String normalizeFeedback(String feedback) {
+        if (feedback == null) {
+            return null;
+        }
+        String trimmed = feedback.trim();
+        if (trimmed.isEmpty() || "null".equalsIgnoreCase(trimmed) || "CLEAR".equalsIgnoreCase(trimmed)) {
+            return null;
+        }
+        return trimmed.toUpperCase();
     }
 
     private ConversationView toConversationView(ChatConversation conversation) {

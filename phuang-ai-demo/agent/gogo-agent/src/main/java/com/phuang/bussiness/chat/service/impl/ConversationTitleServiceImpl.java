@@ -1,5 +1,6 @@
 package com.phuang.bussiness.chat.service.impl;
 
+import ch.qos.logback.core.util.StringUtil;
 import com.phuang.agent.common.PromptLoader;
 import com.phuang.bussiness.chat.entity.ChatConversation;
 import com.phuang.bussiness.chat.mapper.ChatConversationMapper;
@@ -24,8 +25,6 @@ import java.util.Optional;
 
 /**
  * 对话标题生成服务
- * <p>基于 fastModel 直接调用，根据最新用户问题与意图识别结果异步生成会话标题，
- * 并在标题仍为默认值时更新 {@code chat_conversation.title}</p>
  *
  * @author huangpeng
  */
@@ -61,25 +60,31 @@ public class ConversationTitleServiceImpl implements ConversationTitleService {
         if (userQuestion == null || userQuestion.isBlank()) {
             return;
         }
+
         try {
+            Optional<ChatConversation> optional = Optional.ofNullable(chatConversationMapper.selectById(sessionId));
+            if (optional.isEmpty()) {
+                log.info("[TITLE] 会话尚未持久化，跳过标题更新 sessionId={}", sessionId);
+                return;
+            }
+            ChatConversation conversation = optional.get();
+            if (StringUtil.notNullNorEmpty(conversation.getTitle()) && !conversation.getTitle().equals(ChatHistoryServiceImpl.DEFAULT_TITLE)) {
+                log.info("[TITLE] 会话标题已存在，跳过标题更新 sessionId={}", sessionId);
+                return;
+            }
             String title = generateTitle(userQuestion, intentJson);
             if (title == null || title.isBlank()) {
                 return;
             }
-            Optional<ChatConversation> optional = Optional.ofNullable(chatConversationMapper.selectById(sessionId));
-            if (optional.isEmpty()) {
-                log.debug("[TITLE] 会话尚未持久化，跳过标题更新 sessionId={}", sessionId);
-                return;
-            }
-            ChatConversation conversation = optional.get();
+
             if (title.equals(conversation.getTitle())) {
-                log.debug("[TITLE] 标题无变化，跳过更新 sessionId={}", sessionId);
+                log.info("[TITLE] 标题无变化，跳过更新 sessionId={}", sessionId);
                 return;
             }
             chatHistoryService.updateTitle(sessionId, userId, title);
             log.info("[TITLE] 已更新会话标题 sessionId={}, title={}", sessionId, title);
         } catch (Exception e) {
-            log.warn("[TITLE] 生成或更新会话标题失败 sessionId={}: {}", sessionId, e.getMessage());
+            log.error("[TITLE] 生成或更新会话标题失败 sessionId={}: {}", sessionId, e.getMessage());
         }
     }
 

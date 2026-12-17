@@ -10,7 +10,7 @@ import lombok.NoArgsConstructor;
 import java.time.Instant;
 
 /**
- * 对话会话实体，对应 chat_conversation 表
+ * 会话实体
  *
  * @author huangpeng
  */

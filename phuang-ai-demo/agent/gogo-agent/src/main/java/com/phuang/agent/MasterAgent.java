@@ -34,11 +34,8 @@ import java.time.Duration;
 import java.util.List;
 import java.util.function.Supplier;
 
-/**
- *
- * @author huangpeng
- * @description 主智能体
- * @since 2026/12/16
+/***
+ * 主智能体
  */
 @Slf4j
 @Configuration("masterAgentConfiguration")
@@ -160,7 +157,15 @@ public class MasterAgent {
                         // 开启缓存，框架会自动在每次请求时对 system messages 和 最后一条消息 加上 cache_control （https://bailian.console.aliyun.com/cn-beijing?tab=doc#/doc/?type=model&url=2862577）
                         .cacheControl(true)
                         .build());
-        return agentBuilder.build();
+        if (planNotebook != null) {
+            agentBuilder.planNotebook(planNotebook);
+        }
+        ReActAgent agent = agentBuilder.build();
+        if (planNotebook != null) {
+            List.of("create_plan", "update_plan_info", "revise_current_plan", "recover_historical_plan", "view_historical_plans")
+                    .forEach(agent.getToolkit()::removeTool);
+        }
+        return agent;
     }
 
 }

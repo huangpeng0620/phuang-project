@@ -3,9 +3,7 @@ package com.phuang.agent.context;
 import java.util.function.Supplier;
 
 /**
- * 线程本地上下文持有者，用于在 Spring prototype bean 构建时传递 {@link AgentSessionContext}。
- *
- * @author huangpemng
+ * 线程本地上下文持有者，用于在 Spring prototype bean 构建时传递 AgentSessionContext 对象
  */
 public final class AgentSessionContextHolder {
 

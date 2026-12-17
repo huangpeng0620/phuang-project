@@ -30,4 +30,6 @@ public interface ChatHistoryService {
     void updateTitle(String conversationId, String userId, String title);
 
     void deleteConversation(String conversationId, String userId);
+
+    void updateFeedback(String messageId, String userId, String feedback);
 }

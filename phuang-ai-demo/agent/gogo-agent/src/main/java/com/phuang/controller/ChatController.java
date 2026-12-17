@@ -2,25 +2,139 @@ package com.phuang.controller;
 
 import cn.dev33.satoken.annotation.SaCheckLogin;
 import cn.dev33.satoken.stp.StpUtil;
+import com.phuang.agent.context.AgentSessionContext;
+import com.phuang.agent.context.AgentSessionContextHolder;
+import com.phuang.agent.service.ChatAgentExecutor;
+import com.phuang.bussiness.chat.model.ConversationView;
+import com.phuang.bussiness.chat.model.MessageView;
+import com.phuang.bussiness.chat.service.ChatHistoryService;
 import com.phuang.model.request.ChatRequest;
+import io.agentscope.core.message.Msg;
+import io.agentscope.core.message.MsgRole;
+import io.agentscope.core.message.TextBlock;
+import jakarta.annotation.Resource;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 
+import java.util.List;
+import java.util.Map;
+
 /**
- *
- * @description ChatController
- * @author huangpeng
- * @since 2026/11/24
+ * 聊天接口
  */
+@Slf4j
 @RestController
 @RequestMapping("/api/chat")
 public class ChatController {
+
+    @Resource
+    private ChatHistoryService chatHistoryService;
+
+    @Resource
+    private ChatAgentExecutor chatAgentExecutor;
+
+    // ===================== 核心聊天接口 =====================
 
     @PostMapping("/{sessionId}")
     @SaCheckLogin
     public SseEmitter chat(@PathVariable String sessionId, @RequestBody ChatRequest request) {
         String userId = StpUtil.getLoginIdAsString();
+        AgentSessionContext sessionCtx = new AgentSessionContext(userId, sessionId);
+        AgentSessionContextHolder.set(sessionCtx);
+        try {
+            String message = request.getMessage() != null ? request.getMessage() : "";
+            log.info("[CHAT] 收到请求 sessionId={}, userId={}, messageLength={}", sessionId, userId, message.length());
 
-        return null;
+            //持久化用户消息
+            chatHistoryService.saveUserMessage(sessionId, userId, message);
+
+            /**
+             * 优雅中断本节点及集群中可能残留的同一 session 执行流 todo
+             * 即收到新消息时,通知同一个聊天会话里还在运行的上一轮 Agent 停下来
+             */
+            //agentExecutor.interruptPrevious(sessionId);
+
+            Msg msg = Msg.builder()
+                    .role(MsgRole.USER)
+                    .name("user")
+                    .content(TextBlock.builder().text(message).build())
+                    .metadata(Map.of("sessionId", sessionId, "userId", userId))
+                    .build();
+            List<Msg> inputMessages = List.of(msg);
+            SseEmitter emitter = chatAgentExecutor.createEmitter();
+            //... todo
+
+            return emitter;
+        } finally {
+            AgentSessionContextHolder.clear();
+        }
+    }
+
+    // ===================== 会话管理接口 =====================
+
+    /**
+     * 获取当前登录用户的所有历史会话
+     */
+    @GetMapping("/conversations")
+    @SaCheckLogin
+    public List<ConversationView> listConversations() {
+        String userId = StpUtil.getLoginIdAsString();
+        return chatHistoryService.listConversations(userId);
+    }
+
+    /**
+     * 获取指定会话的历史消息
+     */
+    @GetMapping("/{sessionId}/messages")
+    @SaCheckLogin
+    public List<MessageView> listMessages(@PathVariable String sessionId) {
+        String userId = StpUtil.getLoginIdAsString();
+        return chatHistoryService.listMessages(sessionId, userId);
+    }
+
+    /**
+     * 删除指定会话及其消息
+     */
+    @DeleteMapping("/{sessionId}")
+    @SaCheckLogin
+    public ResponseEntity<Map<String, Object>> deleteConversation(@PathVariable String sessionId) {
+        String userId = StpUtil.getLoginIdAsString();
+        chatHistoryService.deleteConversation(sessionId, userId);
+        return ResponseEntity.ok(Map.of("deleted", true));
+    }
+
+    private record UpdateTitleRequest(String title) {
+    }
+
+    /**
+     * 更新会话标题
+     */
+    @PutMapping("/{sessionId}/title")
+    @SaCheckLogin
+    public ResponseEntity<Map<String, Object>> updateTitle(@PathVariable String sessionId,
+                                                           @RequestBody UpdateTitleRequest request) {
+        String userId = StpUtil.getLoginIdAsString();
+        chatHistoryService.updateTitle(sessionId, userId, request.title());
+        return ResponseEntity.ok(Map.of("updated", true));
+    }
+
+    private record FeedbackRequest(String feedback) {
+    }
+
+    /**
+     * 提交/更新对某条 AI 回复的用户反馈（点赞 / 点踩 / 取消）
+     */
+    @PutMapping("/{sessionId}/messages/{messageId}/feedback")
+    @SaCheckLogin
+    public ResponseEntity<Map<String, Object>> updateFeedback(@PathVariable String sessionId,
+                                                              @PathVariable String messageId,
+                                                              @RequestBody(required = false) FeedbackRequest request) {
+        String userId = StpUtil.getLoginIdAsString();
+        String feedback = request == null ? null : request.feedback();
+        chatHistoryService.updateFeedback(messageId, userId, feedback);
+        log.info("[CHAT] 更新消息反馈 sessionId={}, messageId={}, userId={}, feedback={}", sessionId, messageId, userId, feedback);
+        return ResponseEntity.ok(Map.of("updated", true));
     }
 }

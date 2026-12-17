@@ -2,11 +2,17 @@ package com.phuang.agent.service;
 
 import com.alibaba.fastjson2.JSON;
 import com.alibaba.fastjson2.JSONObject;
+import com.phuang.agent.IntentRecognitionAgent;
+import com.phuang.agent.QueryRewritingAgent;
 import com.phuang.agent.context.AgentSessionContext;
+import com.phuang.agent.context.SessionReactorContext;
 import com.phuang.agent.intent.IntentRecognitionRouter;
+import com.phuang.agent.registry.AgentExecutionRegistry;
+import com.phuang.agent.registry.AgentRegistry;
 import com.phuang.bussiness.chat.entity.ChatMessage;
 import com.phuang.bussiness.chat.service.ChatHistoryService;
 import com.phuang.bussiness.chat.service.ConversationTitleService;
+import io.agentscope.core.message.GenerateReason;
 import io.agentscope.core.message.Msg;
 import io.agentscope.core.message.MsgRole;
 import io.agentscope.core.message.TextBlock;
@@ -34,6 +40,16 @@ public class AgentPipelineService {
      */
     private static final int RECENT_MESSAGE_LIMIT = 10;
 
+    /**
+     * AgentScope 默认的英文中断恢复提示文本
+     */
+    private static final String DEFAULT_INTERRUPT_RECOVERY_TEXT = "I noticed that you have interrupted me. What can I do for you?";
+
+    /**
+     * 被中断后返回给前端的中文提示文本
+     */
+    private static final String CHINESE_INTERRUPT_RECOVERY_TEXT = "已停止生成，请告诉我接下来有什么可以帮您的？";
+
     @Resource
     private ChatHistoryService chatHistoryService;
 
@@ -42,6 +58,12 @@ public class AgentPipelineService {
 
     @Resource
     private ConversationTitleService conversationTitleService;
+
+    @Resource
+    private AgentRegistry agentRegistry;
+
+    @Resource
+    private AgentExecutionRegistry executionRegistry;
 
     /**
      * 执行完整流水线
@@ -77,10 +99,96 @@ public class AgentPipelineService {
 
     /**
      * L1/L2 未命中时的降级流程：问题改写（QueryRewritingAgent）→ 重新意图识别
-     * （IntentRecognitionAgent，此时走完整 L1/L2/L3）→ 调度。
+     * （IntentRecognitionAgent，此时走完整 L1/L2/L3）→ 调度
      */
     private Mono<Msg> rewriteThenRecognizeAndDispatch(List<Msg> inputMessages, AgentSessionContext sessionCtx) {
+        String sessionId = sessionCtx.getSessionId();
+        String userId = sessionCtx.getUserId();
+        // 此处无需投递上下文：QueryRewritingAgent / IntentRecognitionAgent 都是 AgentBase 子类，
+        // 构造时不读会话上下文；真正要读的 MasterAgent 由 dispatchByIntent 自己投影。
+        QueryRewritingAgent queryRewritingAgent = agentRegistry.getAgent(QueryRewritingAgent.NAME, QueryRewritingAgent.class);
+        IntentRecognitionAgent intentRecognitionAgent = agentRegistry.getAgent(IntentRecognitionAgent.NAME, IntentRecognitionAgent.class);
 
+        // 从 chat_message 表加载最近 N 条对话历史, 用于问题改写
+        List<Msg> rewriteInput = buildRewriteInput(sessionId);
+
+        return queryRewritingAgent.call(rewriteInput)
+                .doOnSubscribe(s -> executionRegistry.register(sessionId, queryRewritingAgent))
+                .flatMap(rewriteResult -> {
+                    if (isInterruptRecovery(rewriteResult)) {
+                        log.info("[PIPELINE] QueryRewritingAgent 被优雅中断，终止流水线并返回中文提示");
+                        return Mono.just(buildInterruptRecoveryMsg());
+                    }
+                    String rewrittenQuestion = parseRewrittenQuestion(rewriteResult.getTextContent());
+                    log.info("[PIPELINE] 问题改写完成: {}", rewrittenQuestion);
+                    return intentRecognitionAgent.call(buildIntentInput(rewrittenQuestion))
+                            .doOnSubscribe(s -> executionRegistry.register(sessionId, intentRecognitionAgent))
+                            .flatMap(intentResult -> {
+                                if (isInterruptRecovery(intentResult)) {
+                                    log.info("[PIPELINE] IntentRecognitionAgent 被优雅中断，终止流水线并返回中文提示");
+                                    return Mono.just(buildInterruptRecoveryMsg());
+                                }
+                                String intentJson = intentResult.getTextContent();
+                                log.info("[PIPELINE] 意图识别完成: {}", intentJson);
+                                //异步更新对话标题
+                                conversationTitleService.updateTitleAsync(sessionId, userId, rewrittenQuestion, intentJson);
+                                return dispatchByIntent(intentJson, inputMessages, rewrittenQuestion, sessionCtx);
+                            });
+                });
+    }
+
+    /**
+     * 根据意图识别结果进行调度 todo
+     *
+     * @param intentJson      意图识别结果 JSON
+     * @param inputMessages   用户原始消息列表
+     * @param contextQuestion 改写后的问题或原始问题(供下游 Agent 使用的上下文问题)
+     */
+    private Mono<Msg> dispatchByIntent(String intentJson, List<Msg> inputMessages,
+                                       String contextQuestion, AgentSessionContext sessionCtx) {
+        return null;
+    }
+
+    /**
+     * 判断 Agent 返回结果是否为优雅中断恢复提示
+     *
+     * <p>
+     * AgentScope 被中断后会返回固定英文恢复文本，且当前版本未在 Msg 中标记 {@link GenerateReason#INTERRUPTED}，因此需要同时识别文本内容作为兜底。
+     * </p>
+     */
+    private boolean isInterruptRecovery(Msg result) {
+        if (result == null) {
+            return false;
+        }
+        if (result.getGenerateReason() == GenerateReason.INTERRUPTED) {
+            return true;
+        }
+        String text = result.getTextContent();
+        return text != null && text.trim().equals(DEFAULT_INTERRUPT_RECOVERY_TEXT);
+    }
+
+    /**
+     * 构建中文中断恢复提示消息
+     */
+    private Msg buildInterruptRecoveryMsg() {
+        return Msg.builder()
+                .role(MsgRole.ASSISTANT)
+                .name("GoGo助手")
+                .content(TextBlock.builder().text(CHINESE_INTERRUPT_RECOVERY_TEXT).build())
+                .generateReason(GenerateReason.INTERRUPTED)
+                .build();
+    }
+
+    /**
+     * 构建 IntentRecognitionAgent 的输入(只传入改写后的问题)
+     */
+    private List<Msg> buildIntentInput(String rewrittenQuestion) {
+        Msg msg = Msg.builder()
+                .role(MsgRole.USER)
+                .name("user")
+                .content(TextBlock.builder().text(rewrittenQuestion).build())
+                .build();
+        return List.of(msg);
     }
 
     /**
