@@ -73,6 +73,18 @@ public class ChatController {
         }
     }
 
+    /**
+     * 打断当前 session 正在执行的 Agent 回复
+     */
+    @PostMapping("/{sessionId}/interrupt")
+    @SaCheckLogin
+    public ResponseEntity<Map<String, Object>> interrupt(@PathVariable String sessionId) {
+        String userId = StpUtil.getLoginIdAsString();
+        log.info("[CHAT] 收到打断请求 sessionId={}, userId={}", sessionId, userId);
+        boolean interrupted = chatAgentExecutor.interrupt(sessionId);
+        return ResponseEntity.ok(Map.of("interrupted", interrupted));
+    }
+
     // ===================== 会话管理接口 =====================
 
     /**

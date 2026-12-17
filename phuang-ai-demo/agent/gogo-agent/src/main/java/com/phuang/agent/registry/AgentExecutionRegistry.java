@@ -1,12 +1,12 @@
 package com.phuang.agent.registry;
 
+import com.phuang.agent.hook.SessionPersistenceHook;
 import io.agentscope.core.ReActAgent;
 import io.agentscope.core.agent.Agent;
 import io.agentscope.core.memory.Memory;
 import io.agentscope.core.session.Session;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Autowired;
+import jakarta.annotation.Resource;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
 import java.util.Collections;
@@ -24,13 +24,12 @@ import java.util.concurrent.ConcurrentHashMap;
  * 3. 执行结束时清理登记: Agent 调用结束后，Hook 会移除对应实例, 整条执行链结束时，doFinally 会清理这个会话的登记
  * </p>
  */
+@Slf4j
 @Component
 public class AgentExecutionRegistry {
 
-    @Autowired
+    @Resource
     private Session agentSession;
-
-    private static final Logger logger = LoggerFactory.getLogger(AgentExecutionRegistry.class);
 
     private final Map<String, Set<Agent>> localAgents = new ConcurrentHashMap<>();
 
@@ -38,7 +37,7 @@ public class AgentExecutionRegistry {
      * 每个 sessionId 最后一次 register 的时间戳
      *
      * <p>
-     * 用于集群广播中断时的时序校验: 若广播消息的时间戳早于本地 Agent 的注册时间，说明该 Agent 是广播之后新启动的，不应被中断
+     * 用于集群广播中断时的时序校验: 若广播消息的时间戳早于本地 Agent 的注册时间, 说明该 Agent 是广播之后新启动的, 不应被中断
      * </p>
      */
     private final Map<String, Long> registerTimeMap = new ConcurrentHashMap<>();
@@ -54,7 +53,7 @@ public class AgentExecutionRegistry {
         boolean added = agents.add(agent);
         if (added) {
             registerTimeMap.put(sessionId, System.currentTimeMillis());
-            logger.info("[EXEC_REGISTRY] session={} Agent={} 已注册到本地执行表", sessionId, agent.getName());
+            log.info("[EXEC_REGISTRY] session={} Agent={} 已注册到本地执行表", sessionId, agent.getName());
         }
     }
 
@@ -81,7 +80,7 @@ public class AgentExecutionRegistry {
     /**
      * 本地优雅中断指定 session 的所有 Agent, 带广播时序校验
      * <p>
-     *  当 broadcastTime 早于本地 Agent 的注册时间时, 说明该 Agent 是在中断广播发出之后才启动的新执行流, 不应被中断, 避免异步广播回环误杀新 Agent
+     * 当 broadcastTime 早于本地 Agent 的注册时间时, 说明该 Agent 是在中断广播发出之后才启动的新执行流, 不应被中断, 避免异步广播回环误杀新 Agent
      * </p>
      *
      * @param sessionId     会话 ID
@@ -91,23 +90,23 @@ public class AgentExecutionRegistry {
     public boolean interruptLocal(String sessionId, long broadcastTime) {
         Long registerTime = registerTimeMap.get(sessionId);
         if (registerTime != null && registerTime > broadcastTime) {
-            logger.info("[EXEC_REGISTRY] session={} Agent 注册时间({})晚于广播时间({}), 跳过中断（新执行流）", sessionId, registerTime, broadcastTime);
+            log.info("[EXEC_REGISTRY] session={} Agent 注册时间({})晚于广播时间({}), 跳过中断（新执行流）", sessionId, registerTime, broadcastTime);
             return false;
         }
         Set<Agent> agents = localAgents.remove(sessionId);
         registerTimeMap.remove(sessionId);
         if (agents == null || agents.isEmpty()) {
-            logger.info("[EXEC_REGISTRY] session={} 本地无运行中 Agent", sessionId);
+            log.info("[EXEC_REGISTRY] session={} 本地无运行中 Agent", sessionId);
             return false;
         }
         boolean interrupted = false;
         for (Agent agent : agents) {
             try {
                 agent.interrupt();
-                logger.info("[EXEC_REGISTRY] 优雅中断 session={} 的 Agent: {}", sessionId, agent.getName());
+                log.info("[EXEC_REGISTRY] 优雅中断 session={} 的 Agent: {}", sessionId, agent.getName());
                 interrupted = true;
             } catch (Exception e) {
-                logger.error("[EXEC_REGISTRY] 本地中断 Agent 失败 session={} agent={}", sessionId, agent.getName(), e);
+                log.error("[EXEC_REGISTRY] 本地中断 Agent 失败 session={} agent={}", sessionId, agent.getName(), e);
             }
             // AgentScope 优雅中断路径会跳过 PostCallEvent，SessionPersistenceHook 无法自动保存。
             // 在中断发生时立即把当前 memory 写入 Session，避免子智能体被打断后记忆丢失。
@@ -137,13 +136,13 @@ public class AgentExecutionRegistry {
             String sessionKey = sessionId + ":" + agentName;
             Memory memory = resolveMemory(agent);
             if (memory == null) {
-                logger.info("[SessionPersistence] Agent {} 不暴露 memory 入口，跳过被中断时的记忆保存", agentName);
+                log.info("[SessionPersistence] Agent {} 不暴露 memory 入口，跳过被中断时的记忆保存", agentName);
                 return;
             }
             memory.saveTo(agentSession, sessionKey);
-            logger.info("[SessionPersistence] 已保存被中断 Agent 的对话记忆: sessionId={}, agent={}", sessionId, agentName);
+            log.info("[SessionPersistence] 已保存被中断 Agent 的对话记忆: sessionId={}, agent={}", sessionId, agentName);
         } catch (Exception e) {
-            logger.error("[SessionPersistence] 保存被中断 Agent 的对话记忆失败 sessionId={} agent={}: {}", sessionId, agent.getName(), e.getMessage());
+            log.error("[SessionPersistence] 保存被中断 Agent 的对话记忆失败 sessionId={} agent={}: {}", sessionId, agent.getName(), e.getMessage());
         }
     }
 
@@ -169,7 +168,7 @@ public class AgentExecutionRegistry {
             return;
         }
         if (agents.remove(agent)) {
-            logger.info("[EXEC_REGISTRY] session={} Agent={} 已从本地执行表移除", sessionId, agent.getName());
+            log.info("[EXEC_REGISTRY] session={} Agent={} 已从本地执行表移除", sessionId, agent.getName());
         }
         if (agents.isEmpty()) {
             localAgents.remove(sessionId, Collections.emptySet());
@@ -182,6 +181,6 @@ public class AgentExecutionRegistry {
     public void remove(String sessionId) {
         localAgents.remove(sessionId);
         registerTimeMap.remove(sessionId);
-        logger.info("[EXEC_REGISTRY] session={} 已从本地执行表移除", sessionId);
+        log.info("[EXEC_REGISTRY] session={} 已从本地执行表移除", sessionId);
     }
 }

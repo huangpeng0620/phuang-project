@@ -33,6 +33,23 @@ public class ChatAgentExecutor {
     }
 
     /**
+     * 中断指定 session 正在执行的 Agent
+     *
+     * <p>
+     * 优先本地中断, 本地未命中时通过 Redis Pub/Sub 广播到其他节点,同时清理 pending tool 状态与本地 Agent 缓存
+     * </p>
+     *
+     * @return true 表示中断指令已发出
+     */
+    public boolean interrupt(String sessionId) {
+        boolean interrupted = agentInterruptBroadcast.interruptLocalSession(sessionId);
+        if (!interrupted) {
+            agentInterruptBroadcast.broadcastInterrupt(sessionId);
+        }
+        return true;
+    }
+
+    /**
      * 新请求到达前的预中断: 优雅停止本节点可能残留的同一 session 执行流, 并通过 Redis Pub/Sub 广播到其他节点
      */
     public void interruptPrevious(String sessionId) {
