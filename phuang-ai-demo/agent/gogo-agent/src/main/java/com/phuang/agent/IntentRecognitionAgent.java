@@ -73,9 +73,9 @@ public class IntentRecognitionAgent extends AgentBase {
     }
 
     /**
-     * L3 兜底：直接调用大模型完成一次意图识别
+     * L3 兜底: 直接调用大模型完成一次意图识别
      * <p>
-     * 意图识别无需工具调用、无需多轮推理，故不经过 ReActAgent，直接在系统提示词后拼接输入消息，通过 {@link Model#stream} 发起单次请求并聚合文本作为结果 JSON。
+     * 意图识别无需工具调用、无需多轮推理，故不经过 ReActAgent，直接在系统提示词后拼接输入消息，通过 {@link Model#stream} 发起单次请求并聚合文本作为结果 JSON
      * </p>
      */
     private Mono<Msg> callLlmFallback(List<Msg> msgs) {
@@ -88,7 +88,6 @@ public class IntentRecognitionAgent extends AgentBase {
         if (msgs != null) {
             messages.addAll(msgs);
         }
-
         return checkInterruptedAsync()
                 .then(stableModel.stream(messages, null, null)
                         .concatMap(chunk -> checkInterruptedAsync().thenReturn(chunk))
@@ -102,7 +101,7 @@ public class IntentRecognitionAgent extends AgentBase {
     }
 
     /**
-     * 将流式 {@link ChatResponse} 中的所有 TextBlock 文本按顺序拼接为完整字符串
+     * 将流式 ChatResponse 中的所有 TextBlock 文本按顺序拼接为完整字符串
      */
     private static String extractText(List<ChatResponse> responses) {
         if (responses == null || responses.isEmpty()) {
@@ -139,8 +138,8 @@ public class IntentRecognitionAgent extends AgentBase {
                 }
             }
         }
-        // 兜底：取最后一条消息
-        String t = msgs.get(msgs.size() - 1).getTextContent();
+        // 兜底: 取最后一条消息
+        String t = msgs.getLast().getTextContent();
         return t == null ? "" : t.trim();
     }
 

@@ -35,6 +35,7 @@ public class ChatController {
     @Resource
     private ChatAgentExecutor chatAgentExecutor;
 
+
     // ===================== 核心聊天接口 =====================
 
     @PostMapping("/{sessionId}")
@@ -51,10 +52,10 @@ public class ChatController {
             chatHistoryService.saveUserMessage(sessionId, userId, message);
 
             /**
-             * 优雅中断本节点及集群中可能残留的同一 session 执行流 todo
+             * 优雅中断本节点及集群中可能残留的同一 session 执行流
              * 即收到新消息时,通知同一个聊天会话里还在运行的上一轮 Agent 停下来
              */
-            //agentExecutor.interruptPrevious(sessionId);
+            chatAgentExecutor.interruptPrevious(sessionId);
 
             Msg msg = Msg.builder()
                     .role(MsgRole.USER)
