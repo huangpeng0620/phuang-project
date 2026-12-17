@@ -32,12 +32,12 @@ import java.util.regex.Pattern;
 public class IntentRecognitionRouter {
 
     /**
-     * L1 软目标延迟（ms），仅用于日志告警。
+     * L1 软目标延迟（ms），仅用于日志告警
      */
     private static final long L1_TARGET_MS = 50;
 
     /**
-     * L2 软目标延迟（ms），仅用于日志告警。
+     * L2 软目标延迟（ms），仅用于日志告警
      */
     private static final long L2_TARGET_MS = 100;
 
@@ -73,7 +73,10 @@ public class IntentRecognitionRouter {
     /**
      * 路由识别意图
      *
-     * @param question 改写后的问题文本（已 trim）
+     * <p>
+     *    问题改写之后还会重新执行 L1/L2,因为改写后的问题可能从一个无法直接识别的表达,变成一个非常明确的业务请求,如果命中的话就可以节省一次 L3 大模型意图识别调用
+     * </p>
+     * @param question 改写后的问题文本
      * @return 命中 L1/L2 时返回结果；未命中返回 {@link Optional#empty()},由调用方兜底 L3
      */
     public Optional<IntentRecognitionResult> route(String question) {
@@ -82,13 +85,13 @@ public class IntentRecognitionRouter {
         }
         String normalized = question.trim();
 
-        // -------- L0：多意图结构启发 --------
+        // -------- L0: 多意图结构启发 --------
         if (hasMultiIntentSignal(normalized)) {
             log.info("[INTENT_ROUTER] L0 检测到并列/顺承连词，疑似多意图复合句，跳过 L1/L2 交给 L3 (q='{}')", truncate(normalized));
             return Optional.empty();
         }
 
-        // -------- L1 --------
+        // -------- L1: 正则、关键词、排除词 --------
         long l1Start = System.nanoTime();
         IntentRuleMatcher.Outcome l1Outcome = ruleMatcher.evaluate(normalized);
         long l1Ms = (System.nanoTime() - l1Start) / 1_000_000L;
@@ -104,14 +107,14 @@ public class IntentRecognitionRouter {
         }
         log.debug("[INTENT_ROUTER] L1 miss, cost={}ms, fall through to L2", l1Ms);
 
-        // -------- L2 --------
+        // -------- L2: Embedding 向量相似度 --------
         long l2Start = System.nanoTime();
         Optional<IntentRecognitionResult> vectorHit;
         try {
             vectorHit = vectorMatcher.match(normalized);
         } catch (Exception e) {
             vectorHit = Optional.empty();
-            log.warn("[INTENT_ROUTER] L2 异常，降级到 L3: {}", e.getMessage());
+            log.error("[INTENT_ROUTER] L2 异常，降级到 L3: {}", e.getMessage());
         }
         long l2Ms = (System.nanoTime() - l2Start) / 1_000_000L;
         if (vectorHit.isPresent()) {
@@ -130,7 +133,7 @@ public class IntentRecognitionRouter {
      * 2. 含 {@link #MULTI_INTENT_CONJUNCTION} 中的并列/顺承连词；
      * 3. 连词出现位置 ≥ {@link #MULTI_INTENT_MIN_CONJUNCTION_OFFSET}（排除句首衔接词）
      * <p>
-     * 误判的代价只是走 L3 慢路径,不会路由错误
+     *    误判的代价只是走 L3 慢路径,不会路由错误
      * </p>
      */
     static boolean hasMultiIntentSignal(String text) {

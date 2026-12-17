@@ -24,10 +24,7 @@ import java.util.List;
 import java.util.Optional;
 
 /**
- *
- * @author huangpeng
- * @description 意图识别智能体
- * @since 2026/12/12
+ * 意图识别智能体
  */
 @Slf4j
 @Component("intentRecognitionAgent")
@@ -54,12 +51,13 @@ public class IntentRecognitionAgent extends AgentBase {
     @Override
     protected Mono<Msg> doCall(List<Msg> msgs) {
         String question = extractLatestUserText(msgs);
-        if (question != null && !question.isBlank()) {
+        if (!question.isBlank()) {
+            // 先执行 L0/L1/L2 意图识别
             Optional<IntentRecognitionResult> hit = router.route(question);
             if (hit.isPresent()) {
                 IntentRecognitionResult result = hit.get();
                 String json = JSON.toJSONString(result.toJsonMap());
-                log.debug("[INTENT_RECOGNITION] 命中快路径，source={} intent={} cost_layer_skip=true", result.getSource(), result.getPrimaryIntent());
+                log.info("[INTENT_RECOGNITION] 命中快路径，source={} intent={} cost_layer_skip=true", result.getSource(), result.getPrimaryIntent());
                 Msg response = Msg.builder()
                         .name(NAME)
                         .role(MsgRole.ASSISTANT)
@@ -69,8 +67,8 @@ public class IntentRecognitionAgent extends AgentBase {
             }
         }
 
-        // L1/L2 未命中（或空输入）--->   走 L3 LLM 兜底
-        log.debug("[INTENT_RECOGNITION] L1/L2 未命中，转交 L3 LLM 兜底");
+        // L1/L2 未命中（或空输入）--->  L3 兜底
+        log.info("[INTENT_RECOGNITION] L1/L2 未命中，转交 L3 LLM 兜底");
         return callLlmFallback(msgs);
     }
 

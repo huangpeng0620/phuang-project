@@ -71,7 +71,7 @@ public class IntentRuleMatcher {
 
     /**
      * 子句切分符：标点 + 强连词 + 弱连接词
-     * 用于多意图守卫时把复合句拆成独立子句分别匹配。
+     * 用于多意图守卫时把复合句拆成独立子句分别匹配
      * 弱连接词（还要/再查/和/跟等）只用于切分、不作为 L0 信号——单独出现歧义大，
      * 误切分的碎片子句通常匹配不到规则，代价可控（"与"易误伤"参与"等词，不收录）
      */
@@ -152,7 +152,7 @@ public class IntentRuleMatcher {
                         + "|(我的|上次|最近|近期|历史|本周|本月|下周|有|查|看)[^，。；！？、]{0,6}(出差|差旅)(安排|行程)"
                         + "|差旅单详情|出差单状态|差旅单状态|上次的?(差旅|出差)|历史(差旅|出差))",
                 "提交", "发起", "提个", "新建", "报备", "取消", "规划", "报销", "做一份", "做个", "做一下", "出一份", "方案", "处理", "帮我办", "我要办", "安排一下");
-        // 景点/旅游信息。
+        // 景点/旅游信息
         addRule(IntentCategory.ATTRACTIONS_QUERY,
                 "(有什么好玩|好玩的地方|景点|景区|风景区|名胜|游玩|游览|打卡|必去|必玩|一日游|周边游|当地特色|有什么好吃|美食推荐|特产)");
 
@@ -239,7 +239,7 @@ public class IntentRuleMatcher {
         String normalized = text.trim();
 
         /**
-         * 步骤一: 多意图守卫 (按标点和连词拆成子句，然后逐句匹配)
+         * 步骤一: 多意图守卫 (按标点和连词拆成子句,然后逐句匹配)
          */
         List<IntentCategory> clauseCategories = matchClauseCategories(normalized);
 
@@ -320,7 +320,6 @@ public class IntentRuleMatcher {
         if (hitGreeting && categories.isEmpty()) {
             return List.of(IntentCategory.GREETING);
         }
-
         return List.copyOf(categories);
     }
 
