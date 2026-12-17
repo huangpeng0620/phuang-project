@@ -9,8 +9,6 @@ import reactor.core.publisher.Mono;
 
 /**
  * 记录 Agent 执行全链路关键节点，方便调试 Agent 推理与工具调用过程
- *
- * @author huangpeng
  */
 public class AgentExecutionLoggerHook implements Hook {
 

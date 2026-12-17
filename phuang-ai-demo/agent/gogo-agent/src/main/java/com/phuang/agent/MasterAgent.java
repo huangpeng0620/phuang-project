@@ -19,6 +19,8 @@ import io.agentscope.core.model.Model;
 import io.agentscope.core.plan.PlanNotebook;
 import io.agentscope.core.tool.ToolExecutionContext;
 import io.agentscope.core.tool.Toolkit;
+import io.agentscope.core.tool.subagent.SubAgentConfig;
+import io.agentscope.core.tool.subagent.SubAgentProvider;
 import jakarta.annotation.Resource;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -30,6 +32,7 @@ import org.springframework.context.annotation.Scope;
 
 import java.time.Duration;
 import java.util.List;
+import java.util.function.Supplier;
 
 /**
  *
@@ -93,7 +96,47 @@ public class MasterAgent {
         Toolkit toolkit = new Toolkit();
         // 支持主动向用户提问（Human-in-the-Loop）
         //toolkit.registration().tool(new UserInteractionTools()).apply();
+        Supplier<ReActAgent> manageAgentProvider = AgentSessionContextHolder.bind(
+                () -> context.getBean("itineraryManageAgent", ReActAgent.class));
 
+        toolkit.registration()
+                .subAgent((SubAgentProvider<ReActAgent>) manageAgentProvider::get,
+                        SubAgentConfig.builder()
+                                .toolName("itinerary_manage_agent")
+                                .description("行程单全生命周期管理：收集信息、提交审批、查询差旅单/审批状态、取消申请、修改申请。参数：message（任务描述），可选 session_id（继续会话）。")
+                                .forwardEvents(false)
+                                .build())
+                .apply();
+
+        Supplier<ReActAgent> planAgentProvider = AgentSessionContextHolder.bind(() -> context.getBean("itineraryPlanAgent", ReActAgent.class));
+        toolkit.registration()
+                .subAgent((SubAgentProvider<ReActAgent>) planAgentProvider::get,
+                        SubAgentConfig.builder()
+                                .toolName("itinerary_plan_agent")
+                                .description("调用 ItineraryPlanAgent 处理审批通过后的行程规划、交通/酒店搜索比价与预订。参数：message（任务描述），可选 session_id（继续会话）。")
+                                .forwardEvents(false)
+                                .build())
+                .apply();
+
+        Supplier<ReActAgent> infoAgentProvider = AgentSessionContextHolder.bind(() -> context.getBean("infoAgent", ReActAgent.class));
+        toolkit.registration()
+                .subAgent((SubAgentProvider<ReActAgent>) infoAgentProvider::get,
+                        SubAgentConfig.builder()
+                                .toolName("info_agent")
+                                .description("调用 InfoAgent 处理差旅政策、目的地景点、签证入境政策及通用公共信息查询。参数：message（任务描述），可选 session_id（继续会话）。")
+                                .forwardEvents(false)
+                                .build())
+                .apply();
+
+        Supplier<ReActAgent> bookingAgentProvider = AgentSessionContextHolder.bind(() -> context.getBean("bookingAgent", ReActAgent.class));
+        toolkit.registration()
+                .subAgent((SubAgentProvider<ReActAgent>) bookingAgentProvider::get,
+                        SubAgentConfig.builder()
+                                .toolName("booking_agent")
+                                .description("调用 BookingAgent 处理用户确认方案后的预订执行（出票/订房/订火车票）及已有预订的取消。参数：message（含用户确认的方案编号、取消指令、以及对应的差旅单号），可选 session_id（继续会话）。")
+                                .forwardEvents(false)
+                                .build())
+                .apply();
 
         ReActAgent.Builder agentBuilder = ReActAgent.builder()
                 .name("MasterAgent")

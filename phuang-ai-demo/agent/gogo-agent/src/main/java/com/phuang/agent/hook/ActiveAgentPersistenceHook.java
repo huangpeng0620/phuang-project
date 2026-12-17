@@ -5,12 +5,8 @@ import io.agentscope.core.hook.HookEvent;
 import reactor.core.publisher.Mono;
 
 /**
- *
- * @author huangpeng
- * @description ActiveAgentPersistenceHook
- * @since 2026/12/16
+ * 在对应的推理事件触发时记录活跃 Agent
  */
-
 public class ActiveAgentPersistenceHook implements Hook {
 
     @Override

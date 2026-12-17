@@ -15,9 +15,9 @@ import java.util.Map;
  * 基于[阿里云百炼平台]的旅行偏好长期记忆工厂
  *
  * <p>
- * 负责根据当前登录用户动态构建 {@link TravelPreferenceLongTermMemory} 实例。
- * 百炼记忆库相关参数从 {@code application.yml} 读取；{@code userId} 在每次 Agent
- * 构建时从请求上下文中传入，确保多用户隔离。
+ * 负责根据当前登录用户动态构建 {@link TravelPreferenceLongTermMemory} 实例
+ * - 百炼记忆库相关参数从 application.yml 读取
+ * - userId 在每次 Agent 构建时从请求上下文中传入，确保多用户隔离
  * </p>
  *
  * @author huangpeng
@@ -61,11 +61,11 @@ public class TravelPreferenceLongTermMemoryFactory {
      */
     public LongTermMemory create(String userId, Integer topK) {
         if (!StringUtils.hasText(apiKey)) {
-            log.warn("[TravelPreferenceLTM] 未配置 agentscope.bailian.api-key，跳过长期记忆初始化，userId={}", userId);
+            log.info("[TravelPreferenceLTM] 未配置 agentscope.bailian.api-key，跳过长期记忆初始化，userId={}", userId);
             return null;
         }
         if (!StringUtils.hasText(userId)) {
-            log.warn("[TravelPreferenceLTM] userId 为空，跳过长期记忆初始化");
+            log.info("[TravelPreferenceLTM] userId 为空，跳过长期记忆初始化");
             return null;
         }
 

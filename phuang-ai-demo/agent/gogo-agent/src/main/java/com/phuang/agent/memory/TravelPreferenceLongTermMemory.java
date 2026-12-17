@@ -30,7 +30,6 @@ import java.util.List;
 @Slf4j
 public class TravelPreferenceLongTermMemory implements LongTermMemory {
 
-
     private final BailianLongTermMemory baiLianMemory;
 
     private final TravelPreferenceMemoryCache cache;
@@ -57,12 +56,11 @@ public class TravelPreferenceLongTermMemory implements LongTermMemory {
         log.debug("[TravelPreferenceLTM] 准备记录用户 {} 的旅行偏好记忆，消息数={}", userId, msgs.size());
         return baiLianMemory.record(msgs)
                 .doOnSuccess(v -> {
-                    // 偏好已更新，主动失效缓存，避免读到旧画像
+                    // 偏好已更新 --> 失效缓存、避免读到旧画像
                     cache.evict(userId);
-                    log.debug("[TravelPreferenceLTM] 用户 {} 的旅行偏好记忆已保存，缓存已清除", userId);
+                    log.info("[TravelPreferenceLTM] 用户 {} 的旅行偏好记忆已保存，缓存已清除", userId);
                 })
-                .doOnError(e -> log.error("[TravelPreferenceLTM] 保存用户 {} 的旅行偏好记忆失败: {}",
-                        userId, e.getMessage()));
+                .doOnError(e -> log.error("[TravelPreferenceLTM] 保存用户 {} 的旅行偏好记忆失败: {}", userId, e.getMessage()));
     }
 
     /**
@@ -73,7 +71,7 @@ public class TravelPreferenceLongTermMemory implements LongTermMemory {
         if (msg == null) {
             return Mono.just("");
         }
-        log.debug("[TravelPreferenceLTM] 准备检索用户 {} 的旅行偏好记忆", userId);
+        log.info("[TravelPreferenceLTM] 准备检索用户 {} 的旅行偏好记忆", userId);
         // 先查 Redis 缓存（阻塞调用放到 boundedElastic 线程），命中则不调百炼；
         // put(userId, "") 不会缓存空串，故空字符串可靠地表示「未命中」。
         return Mono.fromCallable(() -> {
@@ -83,17 +81,15 @@ public class TravelPreferenceLongTermMemory implements LongTermMemory {
                 .subscribeOn(Schedulers.boundedElastic())
                 .flatMap(cached -> {
                     if (!cached.isEmpty()) {
-                        log.debug("[TravelPreferenceLTM] 用户 {} 命中偏好缓存，跳过百炼检索", userId);
+                        log.info("[TravelPreferenceLTM] 用户 {} 命中偏好缓存，跳过百炼检索", userId);
                         return Mono.just(cached);
                     }
                     return baiLianMemory.retrieve(msg)
                             .doOnNext(result -> {
                                 cache.put(userId, result);
-                                log.debug("[TravelPreferenceLTM] 用户 {} 检索到旅行偏好记忆，长度={}",
-                                        userId, result != null ? result.length() : 0);
+                                log.info("[TravelPreferenceLTM] 用户 {} 检索到旅行偏好记忆，长度={}", userId, result != null ? result.length() : 0);
                             })
-                            .doOnError(e -> log.error("[TravelPreferenceLTM] 检索用户 {} 的旅行偏好记忆失败: {}",
-                                    userId, e.getMessage()))
+                            .doOnError(e -> log.error("[TravelPreferenceLTM] 检索用户 {} 的旅行偏好记忆失败: {}", userId, e.getMessage()))
                             .onErrorReturn("");
                 });
     }
