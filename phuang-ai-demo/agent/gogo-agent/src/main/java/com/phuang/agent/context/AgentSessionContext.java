@@ -34,12 +34,12 @@ public class AgentSessionContext {
     private final Map<String, String> travelPolicyByCity = new ConcurrentHashMap<>();
 
     /**
-     * 用户联系/乘机人信息缓存（JSON）：会话内准静态，但 update_user_contact_info 成功后必须调用 {@link #invalidateUserContactInfo()} 失效
+     * 用户联系/乘机人信息缓存（JSON）: 会话内准静态，但 update_user_contact_info 成功后必须调用 {@link #invalidateUserContactInfo()} 失效
      */
     private volatile String userContactInfo;
 
     /**
-     * 用户常驻/办公城市缓存（JSON）：会话内准静态，但 update_user_base_location 成功后必须调用 {@link #invalidateUserBaseLocation()} 失效
+     * 用户常驻/办公城市缓存（JSON）: 会话内准静态，但 update_user_base_location 成功后必须调用 {@link #invalidateUserBaseLocation()} 失效
      */
     private volatile String userBaseLocation;
 

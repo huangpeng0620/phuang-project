@@ -19,8 +19,9 @@ public final class SessionReactorContext {
     /**
      * 承载 {@link AgentSessionContext} 实例的 key
      *
-     * <p>{@code sessionId} / {@code userId} 不再单独存一份，统一从实例上取，
-     * 避免同一份信息在 Context 里有两个来源。
+     *  <p>
+     *      sessionId 和 userId 不再单独存一份，统一从实例上取,避免同一份信息在 Context 里有两个来源
+     *  </p>
      */
     private static final String KEY_SESSION_CTX = "sessionCtx";
 
@@ -74,7 +75,7 @@ public final class SessionReactorContext {
     }
 
     /**
-     * 本次订阅是否为恢复模式，与 {@link #of(AgentSessionContext, boolean)} 对称。
+     * 本次订阅是否为恢复模式，与 {@link #of(AgentSessionContext, boolean)} 对称
      *
      * @param ctx {@code Mono.deferContextual} 提供的 Reactor Context
      */

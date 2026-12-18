@@ -93,8 +93,18 @@ public class MasterAgent {
         Toolkit toolkit = new Toolkit();
         // 支持主动向用户提问（Human-in-the-Loop）
         //toolkit.registration().tool(new UserInteractionTools()).apply();
-        Supplier<ReActAgent> manageAgentProvider = AgentSessionContextHolder.bind(
-                () -> context.getBean("itineraryManageAgent", ReActAgent.class));
+
+        /**
+         * 这里需要将当前主智能体线程的 ThreadLocal 中的 AgentSessionContext 上下文对象传递到子智能体线程中
+         * 但注意: 实际调用工具时才会创建子智能体,因此创建主智能体和子智能体可能发生在不同线程
+         *
+         * 解决方法:
+         *      调用 AgentSessionContextHolder#bind 方法会立即从当前线程的 ThreadLocal 读到 AgentSessionContext,并把对象引用保存在返回的 Supplier 里
+         * 随后当主智能体发出工具调用, AgentScope 框架创建本次调用的子智能体,即调用 manageAgentProvider.get() 方法时会之前保存的 AgentSessionContext 设置到 B 自己的 ThreadLocal,
+         * 然后执行 getBean 方法获取子智能体的 Bean 对象,接着调用到 itineraryManageAgent 智能体的 build 方法,内部会调用 createToolCtx 方法读取当前线程 ThreadLocal 中的 AgentSessionContext,
+         * 并将它注册到新 Agent 的 ToolExecutionContext;
+         */
+        Supplier<ReActAgent> manageAgentProvider = AgentSessionContextHolder.bind(() -> context.getBean("itineraryManageAgent", ReActAgent.class));
 
         toolkit.registration()
                 .subAgent((SubAgentProvider<ReActAgent>) manageAgentProvider::get,
