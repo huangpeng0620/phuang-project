@@ -102,6 +102,9 @@ public final class PromptLoader {
         if (depth > MAX_INCLUDE_DEPTH) {
             throw new IllegalStateException("prompt 片段嵌套超过 " + MAX_INCLUDE_DEPTH + " 层，引用链：" + String.join(" -> ", chain));
         }
+        /**
+         * 用于处理各提示词 md 文件中的 " {{include:fragments/time-rules.md}} ", 会加载 time-rules.md 文件内容到提示词md文件中进行内容替换
+         */
         Matcher matcher = INCLUDE_PATTERN.matcher(content);
         StringBuilder sb = new StringBuilder();
         boolean matched = false;

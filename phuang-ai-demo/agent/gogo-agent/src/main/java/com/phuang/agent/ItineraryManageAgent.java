@@ -2,6 +2,8 @@ package com.phuang.agent;
 
 import com.phuang.agent.common.PromptLoader;
 import com.phuang.agent.memory.AgentMemoryFactory;
+import com.phuang.agent.tool.TravelOrderConflictTools;
+import com.phuang.agent.tool.TravelOrderWriteTools;
 import io.agentscope.core.ReActAgent;
 import io.agentscope.core.hook.PendingToolRecoveryHook;
 import io.agentscope.core.memory.autocontext.AutoContextHook;
@@ -20,13 +22,13 @@ import java.util.List;
 public class ItineraryManageAgent extends BaseSubAgent {
 
     /**
-     * 差旅单写工具集（submit_travel_approval / query_approval_status / cancel / modify）。
+     * 差旅单写工具集（submit_travel_approval / query_approval_status / cancel / modify）
      */
     @Resource
     protected TravelOrderWriteTools travelOrderWriteTools;
 
     /**
-     * 行程冲突检测工具（check_travel_order_conflicts）。
+     * 行程冲突检测工具（check_travel_order_conflicts）
      */
     @Resource
     protected TravelOrderConflictTools travelOrderConflictTools;
@@ -45,11 +47,20 @@ public class ItineraryManageAgent extends BaseSubAgent {
         toolkit.registration().tool(travelOrderWriteTools).apply();
         // query_travel_order
         toolkit.registration().tool(travelOrderReadTools).apply();
-        // query_booking_record（查询外部预订记录：机票/酒店/火车票等）
+
+        /**
+         * 查询外部预订记录(机票/酒店/火车票等)相关工具集
+         */
         toolkit.registration().tool(bookingReadTools).apply();
-        // check_travel_order_conflicts（行程冲突检测：时间重叠 + 跨城衍接）
+
+        /**
+         * 行程冲突检测(时间重叠 + 跨城衍接)相关工具集
+         */
         toolkit.registration().tool(travelOrderConflictTools).apply();
-        // 用户信息查询与维护
+
+        /**
+         * 用户信息查询与维护相关工具集 -
+         */
         toolkit.registration().tool(userInfoReadTools).apply();
         toolkit.registration().tool(userInfoWriteTools).apply();
 
