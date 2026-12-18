@@ -8,6 +8,7 @@ import com.phuang.agent.hook.ProgressNotifierHook;
 import com.phuang.agent.hook.SessionPersistenceHook;
 import com.phuang.agent.memory.AgentMemoryFactory;
 import com.phuang.agent.memory.TravelPreferenceLongTermMemoryFactory;
+import com.phuang.agent.tool.UserInteractionTools;
 import io.agentscope.core.ReActAgent;
 import io.agentscope.core.hook.PendingToolRecoveryHook;
 import io.agentscope.core.memory.LongTermMemory;
@@ -92,7 +93,7 @@ public class MasterAgent {
 
         Toolkit toolkit = new Toolkit();
         // 支持主动向用户提问（Human-in-the-Loop）
-        //toolkit.registration().tool(new UserInteractionTools()).apply();
+        toolkit.registration().tool(new UserInteractionTools()).apply();
 
         /**
          * 这里需要将当前主智能体线程的 ThreadLocal 中的 AgentSessionContext 上下文对象传递到子智能体线程中
