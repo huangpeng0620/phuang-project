@@ -53,7 +53,7 @@ public class MultiIntentPlanSessionStore {
     /**
      * 读取会话当前挂着的多意图计划
      *
-     * 既是「多意图是否进行中」的判定依据，也是 MasterAgent 决定是否挂载 PlanNotebook 的依据。
+     * 既是「多意图是否进行中」的判定依据，也是 MasterAgent 决定是否挂载 PlanNotebook 的依据
      *
      * @param sessionId 会话 ID
      * @return 当前计划；没有计划或已 {@code finish_plan} 时返回 {@code null}

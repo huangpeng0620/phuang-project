@@ -9,7 +9,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
 /**
- * @author huangpeng
+ * ActiveAgentSessionStore 用来记录每个会话最近活跃的 Agent 名称, 供后续消息路由使用, 记录保存在共享 Session 中,集群中的其他节点也可以读取
  */
 @Slf4j
 @Component

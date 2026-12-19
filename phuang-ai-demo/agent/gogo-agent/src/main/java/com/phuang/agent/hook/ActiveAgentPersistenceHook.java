@@ -1,5 +1,6 @@
 package com.phuang.agent.hook;
 
+import com.phuang.agent.MasterAgent;
 import com.phuang.agent.context.AgentSessionContext;
 import com.phuang.agent.context.SessionReactorContext;
 import com.phuang.agent.session.ActiveAgentSessionStore;
@@ -32,7 +33,6 @@ public class ActiveAgentPersistenceHook implements Hook {
         return Mono.deferContextual(ctx -> {
 
             AgentSessionContext sessionCtx = SessionReactorContext.from(ctx);
-
             if (sessionCtx == null) {
                 log.info("[ActiveAgentPersistence]  未从 ReactorContext 中提取到会话上下文，跳过活跃 Agent 记录");
                 return Mono.just(event);
@@ -40,7 +40,7 @@ public class ActiveAgentPersistenceHook implements Hook {
             String sessionId = sessionCtx.getSessionId();
             String agentName = event.getAgent() != null ? event.getAgent().getName() : null;
 
-            if (!Objects.equals(agentName, "MasterAgent")) {
+            if (!Objects.equals(agentName, MasterAgent.NAME)) {
                 activeAgentSessionStore.setActiveAgent(sessionId, agentName);
                 log.info("[ActiveAgentPersistence] session={} 活跃 Agent 已切换为 {}", sessionId, agentName);
             }

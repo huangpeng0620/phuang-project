@@ -1,5 +1,6 @@
 package com.phuang.agent.common;
 
+import com.phuang.agent.service.QuestionRecommendationService;
 import com.phuang.controller.ChatController;
 
 import java.util.List;
@@ -11,7 +12,7 @@ import java.util.Set;
  *
  * 统一维护点:
  * - {@link ChatController} 命中这些词时, 跳过 MasterAgent 协调,直接复用 activeAgent 续跑，避免主智能体重复调度
- * - {@link com.gogo.travel.agent.QuestionRecommendationAgent} 在生成推荐问题时, 优先从这些词中挑选至少 1 个作为"快速操作"选项，让用户点击后能直接触发对应动作
+ * - {@link QuestionRecommendationService} 在生成推荐问题时, 优先从这些词中挑选至少 1 个作为"快速操作"选项，让用户点击后能直接触发对应动作
  *
  * <p>新增关键词时请同步考虑它在 ChatController 续跑语义与推荐问题中的双重作用。</p>
  *

@@ -3,6 +3,7 @@ package com.phuang.agent.service;
 import com.phuang.agent.IntentRecognitionAgent;
 import com.phuang.agent.MasterAgent;
 import com.phuang.agent.QueryRewritingAgent;
+import com.phuang.agent.common.ChatSseNotifier;
 import com.phuang.agent.context.AgentSessionContext;
 import com.phuang.agent.context.SessionReactorContext;
 import com.phuang.agent.registry.AgentExecutionRegistry;
@@ -10,6 +11,7 @@ import com.phuang.agent.registry.SseEmitterRegistry;
 import com.phuang.agent.session.AgentInterruptBroadcast;
 import io.agentscope.core.ReActAgent;
 import io.agentscope.core.agent.Agent;
+import io.agentscope.core.message.GenerateReason;
 import io.agentscope.core.message.Msg;
 import jakarta.annotation.Resource;
 import lombok.extern.slf4j.Slf4j;
@@ -45,6 +47,12 @@ public class ChatAgentExecutor {
 
     @Resource
     private AgentInterruptBroadcast agentInterruptBroadcast;
+
+    @Resource
+    private QuestionRecommendationService questionRecommendationService;
+
+    @Resource
+    private ChatSseNotifier sseNotifier;
 
     /**
      * 创建新的 SseEmitter 实例（统一超时配置）
@@ -114,5 +122,36 @@ public class ChatAgentExecutor {
     public void interruptPrevious(String sessionId) {
         executionRegistry.interruptLocal(sessionId);
         agentInterruptBroadcast.broadcastInterrupt(sessionId);
+    }
+
+    // ===================== 内部方法 =====================
+
+    /**
+     * 在 Agent 返回最终答案后，调用问题推荐智能体生成推荐问题, 通过 SSE 推送给前端，然后关闭流
+     */
+    private void sendSuggestionsThenComplete(String latestUserText, Msg finalResult,
+                                             String maskedAssistantText,
+                                             SseEmitter emitter, String sessionId) {
+        if (finalResult.getGenerateReason() == GenerateReason.TOOL_SUSPENDED
+                || finalResult.getGenerateReason() == GenerateReason.INTERRUPTED) {
+            emitter.complete();
+            return;
+        }
+        questionRecommendationService.recommend(latestUserText, maskedAssistantText)
+                .subscribe(
+                        suggestions -> {
+                            if (!suggestions.isEmpty()) {
+                                sseNotifier.sendSuggestions(emitter, suggestions, sessionId);
+                            }
+                        },
+                        error -> log.error("[EXECUTOR] 推荐问题生成失败 sessionId={}: {}", sessionId, error.getMessage()),
+                        emitter::complete);
+    }
+
+    private boolean isMasterAgent(Agent agent) {
+        if (agent == null) {
+            return true;
+        }
+        return "MasterAgent".equals(agent.getName());
     }
 }

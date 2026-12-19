@@ -8,6 +8,8 @@ import com.phuang.agent.hook.ProgressNotifierHook;
 import com.phuang.agent.hook.SessionPersistenceHook;
 import com.phuang.agent.memory.AgentMemoryFactory;
 import com.phuang.agent.memory.TravelPreferenceLongTermMemoryFactory;
+import com.phuang.agent.plan.FixedMultiIntentPlanHint;
+import com.phuang.agent.session.MultiIntentPlanSessionStore;
 import com.phuang.agent.tool.UserInteractionTools;
 import io.agentscope.core.ReActAgent;
 import io.agentscope.core.hook.PendingToolRecoveryHook;
@@ -77,10 +79,39 @@ public class MasterAgent {
     @Resource
     private TravelPreferenceLongTermMemoryFactory memoryFactory;
 
+    @Resource
+    private MultiIntentPlanSessionStore multiIntentPlanSessionStore;
+
     @Bean(name = "masterAgent")
     @Scope("prototype")
     public ReActAgent build() {
         return buildAgent(null);
+    }
+
+    /** Create a MasterAgent with a caller-provided, already prepared PlanNotebook. */
+    public ReActAgent buildWithPlanNotebook(PlanNotebook planNotebook) {
+        if (planNotebook == null) {
+            throw new IllegalArgumentException("planNotebook must not be null");
+        }
+        return buildAgent(planNotebook);
+    }
+
+    /** Build a MasterAgent with stateful capabilities matching the current Session. */
+    public ReActAgent buildFromSessionState() {
+        AgentSessionContext sessionCtx = AgentSessionContextHolder.get();
+        if (sessionCtx == null) {
+            return buildAgent(null);
+        }
+
+        // 计划仍挂在会话上才挂载 PlanNotebook：否则无计划可恢复，模型也没有 plan 类工具可用
+        boolean hasPlan = multiIntentPlanSessionStore.hasOngoingPlan(sessionCtx.getSessionId());
+        log.info("[MasterAgent] 恢复 Agent 形态 sessionId={}, hasPlanNotebook={}", sessionCtx.getSessionId(), hasPlan);
+        return buildAgent(hasPlan ? newPlanNotebook() : null);
+    }
+
+    public PlanNotebook newPlanNotebook() {
+        return PlanNotebook.builder().needUserConfirm(false)
+                .planToHint(new FixedMultiIntentPlanHint()).build();
     }
 
     private ReActAgent buildAgent(PlanNotebook planNotebook) {

@@ -3,19 +3,19 @@ package com.phuang.agent.service;
 import com.alibaba.fastjson2.JSON;
 import com.alibaba.fastjson2.JSONObject;
 import com.phuang.agent.IntentRecognitionAgent;
+import com.phuang.agent.MasterAgent;
 import com.phuang.agent.QueryRewritingAgent;
 import com.phuang.agent.context.AgentSessionContext;
 import com.phuang.agent.context.SessionReactorContext;
 import com.phuang.agent.intent.IntentRecognitionRouter;
 import com.phuang.agent.registry.AgentExecutionRegistry;
 import com.phuang.agent.registry.AgentRegistry;
+import com.phuang.agent.tool.UserInteractionTools;
 import com.phuang.bussiness.chat.entity.ChatMessage;
 import com.phuang.bussiness.chat.service.ChatHistoryService;
 import com.phuang.bussiness.chat.service.ConversationTitleService;
-import io.agentscope.core.message.GenerateReason;
-import io.agentscope.core.message.Msg;
-import io.agentscope.core.message.MsgRole;
-import io.agentscope.core.message.TextBlock;
+import io.agentscope.core.ReActAgent;
+import io.agentscope.core.message.*;
 import jakarta.annotation.Resource;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -63,7 +63,26 @@ public class AgentPipelineService {
     private AgentRegistry agentRegistry;
 
     @Resource
+    private MasterAgent masterAgentConfiguration;
+
+    @Resource
     private AgentExecutionRegistry executionRegistry;
+
+    public Mono<Msg> executePipeline(List<Msg> inputMessages, AgentSessionContext sessionCtx, String activeAgentName) {
+        if (activeAgentName == null) {
+            return executeFullPipeline(inputMessages, sessionCtx);
+        }
+        if (MasterAgent.NAME.equals(activeAgentName)) {
+            // 明确继续/确认信号: 直接续跑 MasterAgent, 不做意图重识别
+            return executeMasterAgentDirectly(inputMessages, sessionCtx);
+        } else if (IntentRecognitionAgent.NAME.equals(activeAgentName)) {
+            // 对于 MasterAgent 等需要重新识别意图的 Agent, 走从意图识别开始的流水线
+            return executeFromIntentRecognition(inputMessages, sessionCtx);
+        } else {
+            // 其他情况: 直接续跑完整流水线
+            return executeFullPipeline(inputMessages, sessionCtx);
+        }
+    }
 
     /**
      * 执行完整流水线
@@ -136,6 +155,77 @@ public class AgentPipelineService {
                             });
                 });
     }
+
+    /**
+     * 直接执行 MasterAgent，跳过查询改写和意图识别
+     *
+     * <p>适用于明确的 continuation 场景：用户只是对 MasterAgent 的待确认内容做简单回应
+     * （如“确认”、“继续”），不需要重新识别意图。</p>
+     *
+     * @param inputMessages 用户原始消息列表
+     * @param sessionCtx    本次执行的会话上下文（与工具持有的同一实例）
+     * @return MasterAgent 的最终回复
+     */
+    public Mono<Msg> executeMasterAgentDirectly(List<Msg> inputMessages, AgentSessionContext sessionCtx) {
+        String sessionId = sessionCtx.getSessionId();
+        ReActAgent masterAgent = masterAgentConfiguration.buildFromSessionState();
+
+        return masterAgent.call(inputMessages)
+                .doOnSubscribe(s -> executionRegistry.register(sessionId, masterAgent))
+                .flatMap(masterResult -> {
+                    if (isInterruptRecovery(masterResult)) {
+                        log.info("[PIPELINE] MasterAgent 被优雅中断，终止流水线并返回中文提示");
+//                        persistInterruptedMemory(masterAgent, sessionId);
+                        return Mono.just(buildInterruptRecoveryMsg());
+                    }
+                    if (masterResult.getGenerateReason() == GenerateReason.TOOL_SUSPENDED) {
+                        masterResult.getContentBlocks(ToolUseBlock.class).stream()
+                                .filter(t -> UserInteractionTools.TOOL_NAME.equals(t.getName()))
+                                .findFirst()
+                                .ifPresent(toolUse ->
+                                        log.info("[PIPELINE] MasterAgent 进入等待用户输入状态, sessionId={}, toolUseId={}", sessionId, toolUse.getId())
+                                );
+                    }
+                    return Mono.just(masterResult);
+                })
+                .doFinally(signal -> executionRegistry.remove(sessionId))
+                .contextWrite(SessionReactorContext.of(sessionCtx));
+    }
+
+    /**
+     * 从意图识别节点开始执行流水线（跳过 QueryRewritingAgent）。
+     *
+     * <p>适用于 continuation 场景：当会话已经命中 activeAgent 但希望重新做意图识别时，
+     * 直接调用 IntentRecognitionAgent → MasterAgent，避免重复改写。</p>
+     *
+     * @param inputMessages 用户原始消息列表
+     * @param sessionCtx    本次执行的会话上下文（与工具持有的同一实例）
+     * @return MasterAgent 的最终回复
+     */
+    public Mono<Msg> executeFromIntentRecognition(List<Msg> inputMessages, AgentSessionContext sessionCtx) {
+        String sessionId = sessionCtx.getSessionId();
+        String userId = sessionCtx.getUserId();
+        // 同 rewriteThenRecognizeAndDispatch：IntentRecognitionAgent 构造时不读会话上下文，无需投影
+        IntentRecognitionAgent intentRecognitionAgent = agentRegistry.getAgent(IntentRecognitionAgent.NAME, IntentRecognitionAgent.class);
+
+        String userQuestion = extractLatestUserText(inputMessages);
+
+        return intentRecognitionAgent.call(inputMessages)
+                .doOnSubscribe(s -> executionRegistry.register(sessionId, intentRecognitionAgent))
+                .flatMap(intentResult -> {
+                    if (isInterruptRecovery(intentResult)) {
+                        log.info("[PIPELINE] IntentRecognitionAgent 被优雅中断，终止流水线并返回中文提示");
+                        return Mono.just(buildInterruptRecoveryMsg());
+                    }
+                    String intentJson = intentResult.getTextContent();
+                    log.info("[PIPELINE] 意图识别完成: {}", intentJson);
+                    conversationTitleService.updateTitleAsync(sessionId, userId, userQuestion, intentJson);
+                    return dispatchByIntent(intentJson, inputMessages, userQuestion, sessionCtx);
+                })
+                .doFinally(signal -> executionRegistry.remove(sessionId))
+                .contextWrite(SessionReactorContext.of(sessionCtx));
+    }
+
 
     /**
      * 根据意图识别结果进行调度 todo
