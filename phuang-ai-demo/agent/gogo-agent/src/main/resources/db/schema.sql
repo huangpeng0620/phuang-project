@@ -1,6 +1,16 @@
 -- GoGo 差旅助手数据库初始化脚本
 -- 请在 MySQL 中先执行 CREATE DATABASE gogo_travel DEFAULT CHARACTER SET utf8mb4;
 
+CREATE TABLE IF NOT EXISTS agentscope_session (
+    session_id VARCHAR(255) NOT NULL,
+    state_key VARCHAR(255) NOT NULL,
+    item_index INT NOT NULL DEFAULT 0,
+    state_data LONGTEXT NOT NULL,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    PRIMARY KEY (session_id, state_key, item_index)
+    ) DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+
 CREATE TABLE IF NOT EXISTS `user_account` (
     `id`           BIGINT       NOT NULL AUTO_INCREMENT COMMENT '自增主键',
     `user_id`      VARCHAR(64)  NOT NULL COMMENT '关联 user_profile.user_id',

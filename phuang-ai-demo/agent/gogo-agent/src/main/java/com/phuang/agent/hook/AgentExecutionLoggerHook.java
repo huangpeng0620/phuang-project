@@ -3,47 +3,45 @@ package com.phuang.agent.hook;
 import io.agentscope.core.agent.Agent;
 import io.agentscope.core.hook.*;
 import io.agentscope.core.message.*;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.stereotype.Component;
 import reactor.core.publisher.Mono;
 
 /**
  * 记录 Agent 执行全链路关键节点，方便调试 Agent 推理与工具调用过程
  */
+@Slf4j
+@Component
 public class AgentExecutionLoggerHook implements Hook {
-
-    private static final Logger logger = LoggerFactory.getLogger(AgentExecutionLoggerHook.class);
 
     @Override
     public <T extends HookEvent> Mono<T> onEvent(T event) {
         String agentName = getAgentName(event);
 
         if (event instanceof PreCallEvent preCall) {
-            logger.info("[AGENT][{}] PreCall 输入消息数={}", agentName, preCall.getInputMessages().size());
-            if (logger.isDebugEnabled()) {
+            log.info("[AGENT][{}] PreCall 输入消息数={}", agentName, preCall.getInputMessages().size());
+            if (log.isDebugEnabled()) {
                 logMessages(preCall.getInputMessages(), agentName);
             }
         } else if (event instanceof PreReasoningEvent preReasoning) {
             java.util.List<Msg> inputs = preReasoning.getInputMessages();
-            logger.info("[AGENT][{}] PreReasoning 输入消息数={}", agentName, inputs.size());
+            log.info("[AGENT][{}] PreReasoning 输入消息数={}", agentName, inputs.size());
             // 输出本次 reasoning 调 LLM 时传入的完整消息内容，便于分析 token 组成与做优化
-            if (logger.isDebugEnabled()) {
+            if (log.isDebugEnabled()) {
                 logReasoningMessages(inputs, agentName);
             }
         } else if (event instanceof PostReasoningEvent postReasoning) {
             Msg reasoning = postReasoning.getReasoningMessage();
-            logger.info("[AGENT][{}] PostReasoning 推理结果长度={}", agentName,
-                    reasoning != null ? reasoning.getTextContent().length() : 0);
-            if (logger.isDebugEnabled() && reasoning != null) {
-                logger.debug("[AGENT][{}] reasoning={}", agentName, reasoning.getTextContent());
+            log.info("[AGENT][{}] PostReasoning 推理结果长度={}", agentName, reasoning != null ? reasoning.getTextContent().length() : 0);
+            if (log.isDebugEnabled() && reasoning != null) {
+                log.debug("[AGENT][{}] reasoning={}", agentName, reasoning.getTextContent());
             }
         } else if (event instanceof PreActingEvent preActing) {
             ToolUseBlock toolUse = preActing.getToolUse();
             if (toolUse != null) {
-                logger.info("[AGENT][{}] PreActing 工具调用 toolName={}, toolUseId={}",
-                        agentName, toolUse.getName(), toolUse.getId());
-                if (logger.isDebugEnabled()) {
-                    logger.debug("[AGENT][{}] toolInput={}", agentName, toolUse.getInput());
+                log.info("[AGENT][{}] PreActing 工具调用 toolName={}, toolUseId={}", agentName, toolUse.getName(), toolUse.getId());
+                if (log.isDebugEnabled()) {
+                    log.debug("[AGENT][{}] toolInput={}", agentName, toolUse.getInput());
                 }
             }
         } else if (event instanceof PostActingEvent postActing) {
@@ -51,16 +49,14 @@ public class AgentExecutionLoggerHook implements Hook {
             ToolResultBlock toolResult = postActing.getToolResult();
             if (toolUse != null) {
                 boolean suspended = toolResult != null && toolResult.isSuspended();
-                logger.info("[AGENT][{}] PostActing 工具调用完成 toolName={}, toolUseId={}, suspended={}",
-                        agentName, toolUse.getName(), toolUse.getId(), suspended);
-                if (logger.isDebugEnabled() && toolResult != null) {
-                    logger.debug("[AGENT][{}] toolResult output size={} , content = {}", agentName, toolResult.getOutput().size(), toolResult.getOutput());
+                log.info("[AGENT][{}] PostActing 工具调用完成 toolName={}, toolUseId={}, suspended={}", agentName, toolUse.getName(), toolUse.getId(), suspended);
+                if (log.isDebugEnabled() && toolResult != null) {
+                    log.debug("[AGENT][{}] toolResult output size={} , content = {}", agentName, toolResult.getOutput().size(), toolResult.getOutput());
                 }
             }
         } else if (event instanceof PostCallEvent postCall) {
             Msg finalMsg = postCall.getFinalMessage();
-            logger.info("[AGENT][{}] PostCall 最终回复长度={}", agentName,
-                    finalMsg != null ? finalMsg.getTextContent().length() : 0);
+            log.info("[AGENT][{}] PostCall 最终回复长度={}", agentName, finalMsg != null ? finalMsg.getTextContent().length() : 0);
         }
 
         return Mono.just(event);
@@ -74,8 +70,7 @@ public class AgentExecutionLoggerHook implements Hook {
     private void logMessages(java.util.List<Msg> messages, String agentName) {
         for (int i = 0; i < messages.size(); i++) {
             Msg msg = messages.get(i);
-            logger.debug("[AGENT][{}] msg[{}] role={} content={}",
-                    agentName, i, msg.getRole(), msg.getTextContent());
+            log.debug("[AGENT][{}] msg[{}] role={} content={}", agentName, i, msg.getRole(), msg.getTextContent());
         }
     }
 
@@ -102,7 +97,7 @@ public class AgentExecutionLoggerHook implements Hook {
         }
         sb.append("\n===== [AGENT][").append(agentName).append("] LLM 输入合计字符数=")
                 .append(totalChars).append(" =====");
-        logger.debug(sb.toString());
+        log.debug(sb.toString());
     }
 
     /**

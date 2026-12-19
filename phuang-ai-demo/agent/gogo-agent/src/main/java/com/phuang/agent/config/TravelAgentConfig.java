@@ -23,7 +23,7 @@ import javax.sql.DataSource;
 public class TravelAgentConfig {
 
     /**
-     * AgentScope MySQL 会话存储, 用于持久化 Agent 多轮对话历史
+     * AgentScope MySQL 会话存储, 用于持久化 Agent 多轮对话历史和 session
      */
     @Bean
     public Session agentSession(DataSource dataSource) {
@@ -45,7 +45,7 @@ public class TravelAgentConfig {
             @Value("${agentscope.bailian.profile-schema:}") String profileSchema,
             TravelPreferenceMemoryCache travelPreferenceMemoryCache) {
         return new TravelPreferenceLongTermMemoryFactory(apiKey, memoryLibraryId, projectId, profileSchema, travelPreferenceMemoryCache);
-    }*/
+    }
     @Bean
     public AgentExecutionLoggerHook agentExecutionLoggerHook() {
         return new AgentExecutionLoggerHook();
@@ -59,6 +59,6 @@ public class TravelAgentConfig {
     @Bean
     public ActiveAgentPersistenceHook activeAgentPersistenceHook() {
         return new ActiveAgentPersistenceHook();
-    }
+    }*/
 
 }

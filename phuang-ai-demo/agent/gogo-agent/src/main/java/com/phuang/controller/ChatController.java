@@ -2,13 +2,19 @@ package com.phuang.controller;
 
 import cn.dev33.satoken.annotation.SaCheckLogin;
 import cn.dev33.satoken.stp.StpUtil;
+import com.phuang.agent.MasterAgent;
+import com.phuang.agent.common.ContinuationSignals;
 import com.phuang.agent.context.AgentSessionContext;
 import com.phuang.agent.context.AgentSessionContextHolder;
+import com.phuang.agent.registry.AgentRegistry;
 import com.phuang.agent.service.ChatAgentExecutor;
+import com.phuang.agent.session.ActiveAgentSessionStore;
+import com.phuang.agent.session.MultiIntentPlanSessionStore;
 import com.phuang.bussiness.chat.model.ConversationView;
 import com.phuang.bussiness.chat.model.MessageView;
 import com.phuang.bussiness.chat.service.ChatHistoryService;
 import com.phuang.model.request.ChatRequest;
+import io.agentscope.core.agent.Agent;
 import io.agentscope.core.message.Msg;
 import io.agentscope.core.message.MsgRole;
 import io.agentscope.core.message.TextBlock;
@@ -30,11 +36,19 @@ import java.util.Map;
 public class ChatController {
 
     @Resource
+    private AgentRegistry agentRegistry;
+
+    @Resource
     private ChatHistoryService chatHistoryService;
 
     @Resource
     private ChatAgentExecutor chatAgentExecutor;
 
+    @Resource
+    private ActiveAgentSessionStore activeAgentSessionStore;
+
+    @Resource
+    private MultiIntentPlanSessionStore multiIntentPlanSessionStore;
 
     // ===================== 核心聊天接口 =====================
 
@@ -65,7 +79,26 @@ public class ChatController {
                     .build();
             List<Msg> inputMessages = List.of(msg);
             SseEmitter emitter = chatAgentExecutor.createEmitter();
-            //... todo
+
+            // 判断是否为 continuation（继续上一轮对话的简单信号）
+            String activeAgent = activeAgentSessionStore.getActiveAgent(sessionId);
+            if (isContinuation(message)) {
+                // 多意图计划进行中时不能用「上次活跃的子智能体」续跑：计划挂在 MasterAgent 上，
+                // 被子智能体截获后剩余子任务不会再执行，finish_plan 也永远调不到。
+                if (multiIntentPlanSessionStore.hasOngoingPlan(sessionId)) {
+                    Agent masterAgent = agentRegistry.getAgent(MasterAgent.NAME);
+                    if (masterAgent != null) {
+                        log.info("[CHAT] 会话 {} 存在未结束的多意图计划，继续信号交由 MasterAgent 续跑", sessionId);
+                        chatAgentExecutor.executeAgent(masterAgent, inputMessages, message, emitter, sessionCtx);
+                        return emitter;
+                    }
+                }
+                if (activeAgent != null) {
+                    Agent targetAgent = agentRegistry.getAgent(activeAgent);
+                    chatAgentExecutor.executeAgent(targetAgent, inputMessages, message, emitter, sessionCtx);
+                    return emitter;
+                }
+            }
 
             return emitter;
         } finally {
@@ -149,5 +182,16 @@ public class ChatController {
         chatHistoryService.updateFeedback(messageId, userId, feedback);
         log.info("[CHAT] 更新消息反馈 sessionId={}, messageId={}, userId={}, feedback={}", sessionId, messageId, userId, feedback);
         return ResponseEntity.ok(Map.of("updated", true));
+    }
+
+    // ===================== 辅助方法 =====================
+
+    private boolean isContinuation(String message) {
+        if (message == null || message.isBlank()) {
+            return false;
+        }
+        String lower = message.toLowerCase();
+
+        return ContinuationSignals.ALL.stream().anyMatch(lower::equals);
     }
 }

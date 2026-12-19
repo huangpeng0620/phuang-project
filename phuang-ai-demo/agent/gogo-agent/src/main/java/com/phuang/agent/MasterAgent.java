@@ -42,6 +42,8 @@ import java.util.function.Supplier;
 @Configuration("masterAgentConfiguration")
 public class MasterAgent {
 
+    public static final String NAME = "MasterAgent";
+
     /**
      * 主 Agent 工具执行超时（分钟）
      */
