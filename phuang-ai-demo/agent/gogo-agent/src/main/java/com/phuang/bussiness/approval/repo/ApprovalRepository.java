@@ -1,0 +1,25 @@
+package com.phuang.bussiness.approval.repo;
+
+import com.phuang.bussiness.approval.entity.ApprovalRecord;
+import com.phuang.bussiness.approval.model.ApprovalRecordStatus;
+
+import java.util.List;
+import java.util.Optional;
+
+public interface ApprovalRepository {
+
+    Optional<ApprovalRecord> findByProcessInstanceId(String processInstanceId);
+
+    List<ApprovalRecord> findByUserId(String userId);
+
+    /** 查询全部审批单，按提交时间倒序 */
+    List<ApprovalRecord> findAll();
+
+    /** 按状态查询审批单，按提交时间倒序 */
+    List<ApprovalRecord> findByStatus(ApprovalRecordStatus status);
+
+    /** 按差旅单ID查询最新审批单 */
+    Optional<ApprovalRecord> findLatestByOrderId(String orderId);
+
+    ApprovalRecord save(ApprovalRecord record);
+}
