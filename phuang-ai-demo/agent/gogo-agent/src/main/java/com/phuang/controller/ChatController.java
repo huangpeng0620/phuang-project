@@ -80,11 +80,14 @@ public class ChatController {
             List<Msg> inputMessages = List.of(msg);
             SseEmitter emitter = chatAgentExecutor.createEmitter();
 
-            // 判断是否为 continuation（继续上一轮对话的简单信号）
+            /**
+             * 判断当前会话是否存在活跃的 agent 和用户输入是否是继续信号
+             */
             String activeAgent = activeAgentSessionStore.getActiveAgent(sessionId);
             if (isContinuation(message)) {
-                // 多意图计划进行中时不能用「上次活跃的子智能体」续跑：计划挂在 MasterAgent 上，
-                // 被子智能体截获后剩余子任务不会再执行，finish_plan 也永远调不到。
+                /**
+                 * 若当前是多意图计划,则不能用「上次活跃的子智能体」续跑,因为计划挂在 MasterAgent 上,被子智能体截获后剩余子任务不会再执行, finish_plan 也永远调不到
+                 */
                 if (multiIntentPlanSessionStore.hasOngoingPlan(sessionId)) {
                     Agent masterAgent = agentRegistry.getAgent(MasterAgent.NAME);
                     if (masterAgent != null) {
@@ -100,6 +103,9 @@ public class ChatController {
                 }
             }
 
+            // 新会话、切换话题或未命中 continuation: 由 MasterAgent 协调
+            log.info("[CHAT] 会话 {} 由 MasterAgent 进行协调", sessionId);
+            chatAgentExecutor.executeAgent(null, inputMessages, message, emitter, sessionCtx);
             return emitter;
         } finally {
             AgentSessionContextHolder.clear();

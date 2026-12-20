@@ -31,7 +31,6 @@ import java.util.List;
 @Service
 public class QuestionRecommendationService {
 
-
     /** 推荐问题最大返回条数 */
     private static final int MAX_RECOMMENDED_QUESTIONS = 4;
 
@@ -87,7 +86,6 @@ public class QuestionRecommendationService {
         sb.append("\n请根据助手回复的当前阶段判断是否使用上述关键词：");
         sb.append("如果助手在抛出澄清/选择题，优先把助手列出的具体选项作为推荐项，不要硬塞'确定/确认'；");
         sb.append("如果助手在等待用户整体确认/修改/继续，再考虑从上述关键词中挑选。\n");
-
         sb.append("请根据以上对话生成接下来的推荐问题。");
         return sb.toString();
     }

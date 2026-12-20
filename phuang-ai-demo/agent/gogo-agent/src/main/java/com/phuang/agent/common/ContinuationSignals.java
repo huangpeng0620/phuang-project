@@ -50,8 +50,11 @@ public final class ContinuationSignals {
     public static String asGroupedPrompt() {
         StringBuilder sb = new StringBuilder();
         GROUPS.forEach((group, words) -> {
-            sb.append("- ").append(group).append("：")
-                    .append(String.join("、", words)).append("\n");
+            sb.append("- ")
+                    .append(group)
+                    .append("：")
+                    .append(String.join("、", words))
+                    .append("\n");
         });
         return sb.toString();
     }
