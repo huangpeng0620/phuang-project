@@ -94,6 +94,11 @@ public class AgentSessionContext {
         this.travelOrderId = cachedOrder.getOrderId();
     }
 
+    public void clearCurrentOrder() {
+        this.cachedOrder = null;
+        this.travelOrderId = null;
+    }
+
     @Override
     public String toString() {
         return "AgentSessionContext{userId='" + userId + "', sessionId='" + sessionId + "'}";

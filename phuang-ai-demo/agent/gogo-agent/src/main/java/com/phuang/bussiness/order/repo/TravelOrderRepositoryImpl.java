@@ -28,10 +28,9 @@ public class TravelOrderRepositoryImpl implements TravelOrderRepository {
 
     @Override
     public List<TravelOrder> findByUserIdAndStatus(String userId, TravelOrderStatus status) {
-        return travelOrderMapper.selectList(
-                new LambdaQueryWrapper<TravelOrder>()
-                        .eq(TravelOrder::getUserId, userId)
-                        .eq(TravelOrder::getStatus, status));
+        return travelOrderMapper.selectList(new LambdaQueryWrapper<TravelOrder>()
+                .eq(TravelOrder::getUserId, userId)
+                .eq(TravelOrder::getStatus, status));
     }
 
     @Override
@@ -79,19 +78,17 @@ public class TravelOrderRepositoryImpl implements TravelOrderRepository {
 
     @Override
     public boolean updateStatus(String orderId, TravelOrderStatus status) {
-        int rows = travelOrderMapper.update(
-                new LambdaUpdateWrapper<TravelOrder>()
-                        .eq(TravelOrder::getOrderId, orderId)
-                        .set(TravelOrder::getStatus, status));
+        int rows = travelOrderMapper.update(new LambdaUpdateWrapper<TravelOrder>()
+                .eq(TravelOrder::getOrderId, orderId)
+                .set(TravelOrder::getStatus, status));
         return rows > 0;
     }
 
     @Override
     public boolean updatePlanHtmlUrl(String orderId, String planHtmlUrl) {
-        int rows = travelOrderMapper.update(
-                new LambdaUpdateWrapper<TravelOrder>()
-                        .eq(TravelOrder::getOrderId, orderId)
-                        .set(TravelOrder::getPlanHtmlUrl, planHtmlUrl));
+        int rows = travelOrderMapper.update(new LambdaUpdateWrapper<TravelOrder>()
+                .eq(TravelOrder::getOrderId, orderId)
+                .set(TravelOrder::getPlanHtmlUrl, planHtmlUrl));
         return rows > 0;
     }
 }

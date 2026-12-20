@@ -17,17 +17,14 @@ import java.util.Map;
 import java.util.Optional;
 
 /**
- * 差旅单写操作事务服务：将「差旅单 + 审批单」的多步写操作包在同一本地事务中，
- * 保证部分失败时整体回滚，避免出现孤儿 DRAFT 差旅单或双向关联断裂的中间态。
- * <p>注意：当前审批单是纯本地 DB 写入（与差旅单同一数据源），可安全放入事务；
- * 若未来对接外部审批系统（如钉钉审批），外部调用不能包在 DB 事务里，
- * 需改为「先落库 + 补偿/outbox」模式。
- *
+ * 差旅单写操作事务服务：将「差旅单 + 审批单」的多步写操作包在同一本地事务中，保证部分失败时整体回滚，避免出现孤儿 DRAFT 差旅单或双向关联断裂的中间态
+ * <p>
+ * 注意: 当前审批单是纯本地 DB 写入（与差旅单同一数据源），可安全放入事务,若未来对接外部审批系统（如钉钉审批），外部调用不能包在 DB 事务里，需改为「先落库 + 补偿/outbox」模式
+ *</p>
  */
 @Slf4j
 @Service
 public class TravelOrderService {
-
 
     @Resource
     private TravelOrderRepository travelOrderRepository;
@@ -36,7 +33,7 @@ public class TravelOrderService {
     private ApprovalRecordService approvalService;
 
     /**
-     * 取消结果：orderCancelled=false 表示差旅单状态更新失败（此时未做任何审批撤销）
+     * 取消结果: orderCancelled = false 表示差旅单状态更新失败（此时未做任何审批撤销）
      */
     public record CancelOutcome(boolean orderCancelled, boolean approvalCancelled, String cancelledApprovalId) {
     }
@@ -48,26 +45,27 @@ public class TravelOrderService {
     }
 
     /**
-     * 创建差旅单并提交审批（事务原子）：
-     * ① 差旅单落库（DRAFT）→ ② 提交审批单（PENDING）→ ③ 差旅单升级 SUBMITTED 并回写审批单ID。
-     * 任一步失败整体回滚，入参 order 的 orderId/approvalId/status 会被就地更新。
+     * 创建差旅单并提交审批（事务原子）:
+     * 1. 差旅单落库(DRAFT)
+     * 2. 提交审批单(PENDING)
+     * 3. 差旅单升级 SUBMITTED 并回写审批单ID
      *
      * @return 新提交的审批单
      */
     @Transactional(rollbackFor = Exception.class)
     public ApprovalRecord createAndSubmit(TravelOrder order) {
-        // ① 创建差旅单（DRAFT）
+        // 1.创建差旅单（DRAFT）
         order.setStatus(TravelOrderStatus.DRAFT);
         TravelOrder savedOrder = travelOrderRepository.save(order);
         String orderId = savedOrder.getOrderId();
         log.info("[TravelOrderService] ① 差旅单已创建 orderId={}", orderId);
 
-        // ② 构建审批表单并提交审批单
+        // 2.构建审批表单并提交审批单
         ApprovalRecord record = approvalService.submit(savedOrder.getUserId(), savedOrder.getPurpose(),
                 buildApprovalForm(savedOrder), orderId);
         log.info("[TravelOrderService] ② 审批单已提交 processInstanceId={}", record.getProcessInstanceId());
 
-        // ③ 差旅单写入审批单ID，状态升级为 SUBMITTED
+        // 3.差旅单写入审批单ID，状态升级为 SUBMITTED
         savedOrder.setApprovalId(record.getProcessInstanceId());
         savedOrder.setStatus(TravelOrderStatus.SUBMITTED);
         travelOrderRepository.save(savedOrder);
@@ -76,7 +74,7 @@ public class TravelOrderService {
     }
 
     /**
-     * 取消差旅单并同步撤销关联审批单（事务原子）。
+     * 取消差旅单并同步撤销关联审批单（事务原子）
      * 差旅单状态更新失败时直接返回（此时事务内无任何变更）；审批撤销失败则整体回滚。
      */
     @Transactional(rollbackFor = Exception.class)
@@ -109,9 +107,11 @@ public class TravelOrderService {
     }
 
     /**
-     * 修改差旅单并撤审重提（事务原子）：
-     * 撤销旧审批单 → 差旅单重置 DRAFT 并保存字段变更 → 提交新审批单 → 差旅单升级 SUBMITTED 并关联新审批。
-     * 入参 order 需已完成字段更新，其 approvalId/status 会被就地更新。
+     * 修改差旅单并撤审重提（事务原子）:
+     * 1. 撤销旧审批单
+     * 2. 差旅单重置 DRAFT 并保存字段变更
+     * 3. 提交新审批单
+     * 4. 差旅单升级 SUBMITTED 并关联新审批
      */
     @Transactional(rollbackFor = Exception.class)
     public ModifyOutcome modifyAndResubmit(TravelOrder order) {
@@ -136,8 +136,7 @@ public class TravelOrderService {
         travelOrderRepository.save(order);
 
         // 提交新审批单
-        ApprovalRecord newRecord = approvalService.submit(order.getUserId(), order.getPurpose(),
-                buildApprovalForm(order), orderId);
+        ApprovalRecord newRecord = approvalService.submit(order.getUserId(), order.getPurpose(), buildApprovalForm(order), orderId);
 
         // 差旅单关联新审批单
         order.setApprovalId(newRecord.getProcessInstanceId());

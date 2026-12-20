@@ -13,14 +13,10 @@ import java.math.BigDecimal;
 import java.time.Instant;
 
 /**
- * Agent 预订记录，对应 {@code booking_record} 表。
- * <p>统一存储用户通过 Agent 预订的机票 / 酒店 / 火车票等，兼容不同预订平台：
- * <ul>
- *   <li>{@link #bizType} 区分业务类型，{@link #platform} 区分预订平台；</li>
- *   <li>{@link #externalOrderNo}/{@link #externalSubNo}/{@link #externalRefNo} 记录外部平台单号；</li>
- *   <li>{@link #status} 为统一状态，{@link #externalStatus} 保留平台原始状态码；</li>
- *   <li>{@link #detail} 存放平台差异化明细的 JSON 字符串。</li>
- * </ul>
+ * 预订记录表
+ * <p>
+ *     统一存储用户通过 Agent 预订的机票 / 酒店 / 火车票等, 兼容不同预订平台
+ * </p>
  */
 @Data
 @Builder

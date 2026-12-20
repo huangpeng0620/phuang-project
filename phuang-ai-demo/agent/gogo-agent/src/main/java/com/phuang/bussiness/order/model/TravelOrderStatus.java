@@ -1,12 +1,12 @@
 package com.phuang.bussiness.order.model;
 
 import com.baomidou.mybatisplus.annotation.EnumValue;
+import lombok.Getter;
 
 /**
  * 差旅单状态枚举
- *
- * @author huangpeng
  */
+@Getter
 public enum TravelOrderStatus {
 
     /**
@@ -48,14 +48,6 @@ public enum TravelOrderStatus {
     TravelOrderStatus(String code, String label) {
         this.code = code;
         this.label = label;
-    }
-
-    public String getCode() {
-        return code;
-    }
-
-    public String getLabel() {
-        return label;
     }
 
     /**
