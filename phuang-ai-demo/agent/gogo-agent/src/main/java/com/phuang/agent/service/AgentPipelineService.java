@@ -238,7 +238,6 @@ public class AgentPipelineService {
                 .contextWrite(SessionReactorContext.of(sessionCtx));
     }
 
-
     /**
      * 根据意图识别结果进行调度
      *

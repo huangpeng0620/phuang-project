@@ -51,6 +51,9 @@ public class AgentSessionContext {
 
     private volatile TravelOrder cachedOrder;
 
+    /**
+     * 为 true 时表示 agent 的 session 已加载
+     */
     private volatile boolean agentStatePrepared;
 
     public AgentSessionContext(String userId, String sessionId) {

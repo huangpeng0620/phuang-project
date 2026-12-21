@@ -158,7 +158,6 @@ public class ChatAgentExecutor {
     public SseEmitter resume(AgentSessionContext sessionCtx, String toolUseId, Object response) {
         String sessionId = sessionCtx.getSessionId();
         String userId = sessionCtx.getUserId();
-
         /**
          * 安全预中断: 防止因前端竞态导致同一 session 仍有 Agent 在运行，避免并发执行 (仅做本地中断、不广播: 广播会清理 pendingToolSessionStore, 而 resume 依赖它来恢复状态)
          * <p>
