@@ -14,6 +14,7 @@ import com.phuang.bussiness.chat.model.ConversationView;
 import com.phuang.bussiness.chat.model.MessageView;
 import com.phuang.bussiness.chat.service.ChatHistoryService;
 import com.phuang.model.request.ChatRequest;
+import com.phuang.model.request.ChatRespondRequest;
 import io.agentscope.core.agent.Agent;
 import io.agentscope.core.message.Msg;
 import io.agentscope.core.message.MsgRole;
@@ -122,6 +123,26 @@ public class ChatController {
         log.info("[CHAT] 收到打断请求 sessionId={}, userId={}", sessionId, userId);
         boolean interrupted = chatAgentExecutor.interrupt(sessionId);
         return ResponseEntity.ok(Map.of("interrupted", interrupted));
+    }
+
+    /**
+     * HITL 交互卡片的提交接口
+     * 用户回复 Agent 主动提问（Tool Suspend 恢复）
+     */
+    @PostMapping("/respond")
+    @SaCheckLogin
+    public SseEmitter respond(@RequestBody ChatRespondRequest request) {
+        String userId = StpUtil.getLoginIdAsString();
+        String sessionId = request.getSessionId();
+        AgentSessionContext sessionCtx = new AgentSessionContext(userId, sessionId);
+        AgentSessionContextHolder.set(sessionCtx);
+        log.info("[CHAT] 收到用户回复 sessionId={}, userId={}, toolUseId={}", sessionId, userId, request.getToolUseId());
+        try {
+            return chatAgentExecutor.resume(sessionCtx, request.getToolUseId(), request.getResponse());
+        } finally {
+            // 同 chat(): Tomcat 线程复用，返回前必须清理，避免残留上下文被后续请求继承
+            AgentSessionContextHolder.clear();
+        }
     }
 
     // ===================== 会话管理接口 =====================

@@ -2,9 +2,6 @@ package com.phuang.agent.session;
 
 import io.agentscope.core.ReActAgent;
 
-/**
- */
-
 public class AgentSession {
 
     private final String sessionId;

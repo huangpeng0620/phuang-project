@@ -103,16 +103,12 @@ public class AgentInterruptBroadcast implements MessageListener {
     }
 
     /**
-     * 在当前节点执行完整的本地中断与清理，带广播时序校验
-     *
-     * <p>包括：
-     * <ol>
-     *   <li>中断本地运行中的 Agent 并持久化 memory（带时序校验，跳过广播后新启动的 Agent）</li>
-     *   <li>清理本地缓存的 ask_user suspended 状态（Caffeine，幂等）</li>
-     *   <li>清理共享 Session 中的 pending tool 状态</li>
-     *   <li>若本节点持有 SseEmitter（即发起 chat 请求的节点），通知前端"已停止生成"</li>
-     * </ol>
-     * 所有操作均为幂等，状态不存在时自动跳过。</p>
+     * 在当前节点执行完整的本地中断与清理,带广播时序校验,包括：
+     * - 中断本地运行中的 Agent 并持久化 memory（带时序校验，跳过广播后新启动的 Agent）
+     * - 清理本地缓存的 ask_user suspended 状态（Caffeine，幂等）
+     * - 清理共享 Session 中的 pending tool 状态
+     * - 若本节点持有 SseEmitter（即发起 chat 请求的节点），通知前端"已停止生成"
+     * 所有操作均为幂等，状态不存在时自动跳过
      *
      * @param broadcastTime 中断广播发出的时间戳（毫秒）；传 {@link Long#MAX_VALUE} 表示不做时序过滤
      * @return true 表示本地命中并中断了运行中的 Agent

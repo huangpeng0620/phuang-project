@@ -159,8 +159,9 @@ public class AgentPipelineService {
     /**
      * 直接执行 MasterAgent，跳过查询改写和意图识别
      *
-     * <p>适用于明确的 continuation 场景：用户只是对 MasterAgent 的待确认内容做简单回应
-     * （如“确认”、“继续”），不需要重新识别意图。</p>
+     * <p>
+     *     适用于明确的 continuation 场景：用户只是对 MasterAgent 的待确认内容做简单回应（如“确认”、“继续”），不需要重新识别意图。
+     * </p>
      *
      * @param inputMessages 用户原始消息列表
      * @param sessionCtx    本次执行的会话上下文（与工具持有的同一实例）
@@ -175,7 +176,6 @@ public class AgentPipelineService {
                 .flatMap(masterResult -> {
                     if (isInterruptRecovery(masterResult)) {
                         log.info("[PIPELINE] MasterAgent 被优雅中断，终止流水线并返回中文提示");
-//                        persistInterruptedMemory(masterAgent, sessionId);
                         return Mono.just(buildInterruptRecoveryMsg());
                     }
                     if (masterResult.getGenerateReason() == GenerateReason.TOOL_SUSPENDED) {
@@ -237,6 +237,23 @@ public class AgentPipelineService {
     private Mono<Msg> dispatchByIntent(String intentJson, List<Msg> inputMessages,
                                        String contextQuestion, AgentSessionContext sessionCtx) {
         return null;
+    }
+
+    /**
+     * 统一处理 MasterAgent 的返回: 中断恢复 / 等待用户输入 / 正常结果
+     */
+    private Mono<Msg> handleMasterResult(Msg masterResult, String sessionId) {
+        if (isInterruptRecovery(masterResult)) {
+            log.info("[PIPELINE] MasterAgent 被优雅中断，终止流水线并返回中文提示");
+            return Mono.just(buildInterruptRecoveryMsg());
+        }
+        if (masterResult.getGenerateReason() == GenerateReason.TOOL_SUSPENDED) {
+            masterResult.getContentBlocks(ToolUseBlock.class).stream()
+                    .filter(t -> UserInteractionTools.TOOL_NAME.equals(t.getName()))
+                    .findFirst()
+                    .ifPresent(toolUse -> log.info("[PIPELINE] MasterAgent 进入等待用户输入状态, sessionId={}, toolUseId={}", sessionId, toolUse.getId()));
+        }
+        return Mono.just(masterResult);
     }
 
     /**

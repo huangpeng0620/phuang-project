@@ -59,7 +59,7 @@ public class ItineraryManageAgent extends BaseSubAgent {
         toolkit.registration().tool(travelOrderConflictTools).apply();
 
         /**
-         * 用户信息查询与维护相关工具集 -
+         * 用户信息查询与维护相关工具集
          */
         toolkit.registration().tool(userInfoReadTools).apply();
         toolkit.registration().tool(userInfoWriteTools).apply();
