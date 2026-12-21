@@ -6,8 +6,11 @@ import com.phuang.agent.IntentRecognitionAgent;
 import com.phuang.agent.MasterAgent;
 import com.phuang.agent.QueryRewritingAgent;
 import com.phuang.agent.context.AgentSessionContext;
+import com.phuang.agent.context.AgentSessionContextHolder;
+import com.phuang.agent.plan.MultiIntentPlan;
 import com.phuang.agent.context.SessionReactorContext;
 import com.phuang.agent.intent.IntentRecognitionRouter;
+import com.phuang.agent.plan.MultiIntentPlanFactory;
 import com.phuang.agent.registry.AgentExecutionRegistry;
 import com.phuang.agent.registry.AgentRegistry;
 import com.phuang.agent.tool.UserInteractionTools;
@@ -16,6 +19,9 @@ import com.phuang.bussiness.chat.service.ChatHistoryService;
 import com.phuang.bussiness.chat.service.ConversationTitleService;
 import io.agentscope.core.ReActAgent;
 import io.agentscope.core.message.*;
+import io.agentscope.core.plan.PlanNotebook;
+import io.agentscope.core.session.Session;
+import io.agentscope.core.state.SimpleSessionKey;
 import jakarta.annotation.Resource;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -67,6 +73,12 @@ public class AgentPipelineService {
 
     @Resource
     private AgentExecutionRegistry executionRegistry;
+
+    @Resource
+    private MultiIntentPlanFactory multiIntentPlanFactory;
+
+    @Resource
+    private Session session;
 
     public Mono<Msg> executePipeline(List<Msg> inputMessages, AgentSessionContext sessionCtx, String activeAgentName) {
         if (activeAgentName == null) {
@@ -228,7 +240,7 @@ public class AgentPipelineService {
 
 
     /**
-     * 根据意图识别结果进行调度 todo
+     * 根据意图识别结果进行调度
      *
      * @param intentJson      意图识别结果 JSON
      * @param inputMessages   用户原始消息列表
@@ -236,7 +248,44 @@ public class AgentPipelineService {
      */
     private Mono<Msg> dispatchByIntent(String intentJson, List<Msg> inputMessages,
                                        String contextQuestion, AgentSessionContext sessionCtx) {
-        return null;
+        String sessionId = sessionCtx.getSessionId();
+        MultiIntentPlan plan;
+        try {
+            plan = multiIntentPlanFactory.create(intentJson, contextQuestion);
+        } catch (Exception e) {
+            log.error("[PIPELINE] 多意图工作流初始化失败，停止自动调度 sessionId={}", sessionId, e);
+            return Mono.error(e);
+        }
+        /**
+         * 本方法跑在 LLM 调用完成后的 flatMap 里，已不在请求线程上，而 ThreadLocal 不跨线程，所以 MasterAgent 的 build() 读之前必须先把上下文投递到当前线程
+         */
+        bindToThread(sessionCtx);
+        PlanNotebook planNotebook = plan == null ? null : masterAgentConfiguration.newPlanNotebook();
+        ReActAgent masterAgent = planNotebook == null ? masterAgentConfiguration.build() : masterAgentConfiguration.buildWithPlanNotebook(planNotebook);
+        try {
+            /**
+             * 保证先恢复历史状态,再创建本轮的任务计划
+             */
+            masterAgent.loadIfExists(session, sessionId + ":" + MasterAgent.NAME);
+            sessionCtx.setAgentStatePrepared(true);
+        } catch (Exception e) {
+            log.error("[PIPELINE] MasterAgent 会话状态恢复失败 sessionId={}", sessionId, e);
+            return Mono.error(e);
+        }
+
+        Mono<String> planInitialization;
+        if (planNotebook != null) {
+            planInitialization = planNotebook.createPlanWithSubTasks("处理用户的多项请求", plan.description(), "按顺序完成所有已识别任务并汇总结果", plan.steps());
+        } else {
+            // 单意图请求不挂载 PlanNotebook；清除上一轮计划，避免后续恢复时读到旧计划。
+            PlanNotebook emptyPlanNotebook = masterAgentConfiguration.newPlanNotebook();
+            emptyPlanNotebook.saveTo(session, SimpleSessionKey.of(sessionId + ":" + MasterAgent.NAME));
+            planInitialization = Mono.just("单意图请求，不创建执行计划");
+        }
+        return planInitialization
+                .then(masterAgent.call(buildMasterInput(inputMessages, contextQuestion, intentJson)))
+                .doOnSubscribe(s -> executionRegistry.register(sessionId, masterAgent))
+                .flatMap(masterResult -> handleMasterResult(masterResult, sessionId));
     }
 
     /**
@@ -272,6 +321,36 @@ public class AgentPipelineService {
         }
         String text = result.getTextContent();
         return text != null && text.trim().equals(DEFAULT_INTERRUPT_RECOVERY_TEXT);
+    }
+
+    private void bindToThread(AgentSessionContext sessionCtx) {
+        if (AgentSessionContextHolder.get() != sessionCtx) {
+            AgentSessionContextHolder.set(sessionCtx);
+        }
+    }
+
+    /**
+     * 构建 MasterAgent 的输入：在原始用户消息前附加改写结果和意图识别结果。
+     */
+    private List<Msg> buildMasterInput(List<Msg> originalMessages, String rewrittenQuestion, String intentJson) {
+        List<Msg> messages = new ArrayList<>();
+
+        Msg rewriteContext = Msg.builder()
+                .role(MsgRole.SYSTEM)
+                .name("system")
+                .content(TextBlock.builder().text("问题改写结果：\n" + rewrittenQuestion).build())
+                .build();
+
+        Msg intentContext = Msg.builder()
+                .role(MsgRole.SYSTEM)
+                .name("system")
+                .content(TextBlock.builder().text("意图识别结果：\n" + intentJson).build())
+                .build();
+
+        messages.add(rewriteContext);
+        messages.add(intentContext);
+        messages.addAll(originalMessages);
+        return messages;
     }
 
     /**

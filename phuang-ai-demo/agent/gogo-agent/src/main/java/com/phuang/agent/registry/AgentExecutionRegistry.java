@@ -16,6 +16,7 @@ import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * 按会话记录 Agent 实例的本地执行表
+ *
  * <p>
  * 核心作用: 用户发来新消息时, 系统怎么找到上一轮还在执行的 Agent, 并把它停下来
  * 工作流程:
@@ -71,7 +72,7 @@ public class AgentExecutionRegistry {
     /**
      * 本地优雅中断指定 session 的所有 Agent（无时序校验，用于本地直接调用）
      *
-     * @return true 表示本地命中并执行了 interrupt；false 表示本地没有该 session 的执行实例。
+     * @return true 表示本地命中并执行了 interrupt；false 表示本地没有该 session 的执行实例
      */
     public boolean interruptLocal(String sessionId) {
         return interruptLocal(sessionId, Long.MAX_VALUE);

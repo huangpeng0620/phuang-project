@@ -47,10 +47,14 @@ public class SessionPersistenceHook implements Hook {
             if (agentName == null) {
                 return Mono.just(event);
             }
-            // Session Key = "sessionId:agentName"，保证不同会话、不同 Agent 状态隔离
+            // Session Key = "sessionId:agentName", 保证不同会话、不同 Agent 状态隔离
             String sessionKey = sessionId + ":" + agentName;
-            // 恢复被 ToolSuspendException 暂停的 Agent 时，必须保留内存中已有的 pending tool 状态，
-            // 因此跳过从 Session 加载，避免覆盖当前执行上下文。
+
+            /**
+             * 为了恢复 HITL 场景中被 ToolSuspendException 暂停的 Agent, 需要保留内存中已有的 pending tool 状态
+             * - resuming 为 true 时,表示当前 agent 是从本地缓存中恢复而来,未重建 agent,直接复用已有内存,可跳过 Session 加载
+             * - resuming 为 false 时, 表示当前 agent 是从 session 中重建而来, 需要加载会话记忆
+             */
             boolean resuming = SessionReactorContext.isResuming(ctx);
             return persistReActAgent(event, (ReActAgent) event.getAgent(), sessionKey,
                     sessionId, agentName, resuming, sessionCtx).thenReturn(event);

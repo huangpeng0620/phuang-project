@@ -28,6 +28,7 @@ import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 import reactor.core.publisher.Mono;
 
 import java.util.List;
+import java.util.Objects;
 import java.util.Set;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicReference;
@@ -159,16 +160,18 @@ public class ChatAgentExecutor {
         String userId = sessionCtx.getUserId();
 
         /**
-         * 安全预中断: 防止因前端竞态导致同一 session 仍有 Agent 在运行，避免并发执行
-         * 仅做本地中断、不广播: 广播会清理 pendingToolSessionStore, 而 resume 依赖它来恢复状态
+         * 安全预中断: 防止因前端竞态导致同一 session 仍有 Agent 在运行，避免并发执行 (仅做本地中断、不广播: 广播会清理 pendingToolSessionStore, 而 resume 依赖它来恢复状态)
+         * <p>
+         *     由于当前接口是卡片点击触发的,若用户点击了卡片,前端提交后因为网络慢又重试了一次,两次 /respond 都落在同一台服务器,可能导致同一会话的两次执行重叠
+         * </p>
          */
         executionRegistry.interruptLocal(sessionId);
 
         // --- 第一步：解析 Agent 实例 ---
         AgentSession localSession = agentSessionManager.getBySessionId(sessionId);
         ReActAgent agent;
+        // 记录这次续跑是否从共享 Session 重建了 Agent, 它决定调用前要不要加载已保存的会话记忆
         boolean recoveredFromSession;
-
         if (localSession != null && localSession.getAgent() != null && toolUseId.equals(localSession.getPendingToolUseId())) {
             agent = localSession.getAgent();
             recoveredFromSession = false;
@@ -191,6 +194,11 @@ public class ChatAgentExecutor {
             if (pending == null) {
                 SseEmitter emitter = new SseEmitter(0L);
                 sseNotifier.sendError(emitter, "会话已过期或不存在，请重新开始对话");
+                return emitter;
+            }
+            if (!Objects.equals(toolUseId, pending.toolUseId())) {
+                SseEmitter emitter = new SseEmitter(0L);
+                sseNotifier.sendError(emitter, "当前交互已失效，请使用最新的交互卡片");
                 return emitter;
             }
             agent = MasterAgent.NAME.equals(pending.agentName()) ? masterAgentConfiguration.buildFromSessionState() : agentRegistry.getAgent(pending.agentName(), ReActAgent.class);
