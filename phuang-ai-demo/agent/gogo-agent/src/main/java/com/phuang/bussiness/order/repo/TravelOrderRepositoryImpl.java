@@ -28,23 +28,17 @@ public class TravelOrderRepositoryImpl implements TravelOrderRepository {
 
     @Override
     public List<TravelOrder> findByUserIdAndStatus(String userId, TravelOrderStatus status) {
-        return travelOrderMapper.selectList(new LambdaQueryWrapper<TravelOrder>()
-                .eq(TravelOrder::getUserId, userId)
-                .eq(TravelOrder::getStatus, status));
+        return travelOrderMapper.selectList(new LambdaQueryWrapper<TravelOrder>().eq(TravelOrder::getUserId, userId).eq(TravelOrder::getStatus, status));
     }
 
     @Override
-    public List<TravelOrder> findActiveByUserIdAndDateRange(String userId,
-                                                            java.util.Collection<TravelOrderStatus> statuses,
-                                                            String fromDate, String toDate) {
-        LambdaQueryWrapper<TravelOrder> wrapper = new LambdaQueryWrapper<TravelOrder>()
-                .eq(TravelOrder::getUserId, userId);
+    public List<TravelOrder> findActiveByUserIdAndDateRange(String userId, java.util.Collection<TravelOrderStatus> statuses, String fromDate, String toDate) {
+        LambdaQueryWrapper<TravelOrder> wrapper = new LambdaQueryWrapper<TravelOrder>().eq(TravelOrder::getUserId, userId);
         if (statuses != null && !statuses.isEmpty()) {
             wrapper.in(TravelOrder::getStatus, statuses);
         } else {
             // 默认查询生效中状态
-            wrapper.in(TravelOrder::getStatus,
-                    TravelOrderStatus.DRAFT, TravelOrderStatus.SUBMITTED, TravelOrderStatus.APPROVED);
+            wrapper.in(TravelOrder::getStatus, TravelOrderStatus.DRAFT, TravelOrderStatus.SUBMITTED, TravelOrderStatus.APPROVED);
         }
         // 日期重叠：existing.dep <= toDate AND existing.ret >= fromDate
         if (fromDate != null && !fromDate.isBlank()) {
@@ -78,17 +72,13 @@ public class TravelOrderRepositoryImpl implements TravelOrderRepository {
 
     @Override
     public boolean updateStatus(String orderId, TravelOrderStatus status) {
-        int rows = travelOrderMapper.update(new LambdaUpdateWrapper<TravelOrder>()
-                .eq(TravelOrder::getOrderId, orderId)
-                .set(TravelOrder::getStatus, status));
+        int rows = travelOrderMapper.update(new LambdaUpdateWrapper<TravelOrder>().eq(TravelOrder::getOrderId, orderId).set(TravelOrder::getStatus, status));
         return rows > 0;
     }
 
     @Override
     public boolean updatePlanHtmlUrl(String orderId, String planHtmlUrl) {
-        int rows = travelOrderMapper.update(new LambdaUpdateWrapper<TravelOrder>()
-                .eq(TravelOrder::getOrderId, orderId)
-                .set(TravelOrder::getPlanHtmlUrl, planHtmlUrl));
+        int rows = travelOrderMapper.update(new LambdaUpdateWrapper<TravelOrder>().eq(TravelOrder::getOrderId, orderId).set(TravelOrder::getPlanHtmlUrl, planHtmlUrl));
         return rows > 0;
     }
 }

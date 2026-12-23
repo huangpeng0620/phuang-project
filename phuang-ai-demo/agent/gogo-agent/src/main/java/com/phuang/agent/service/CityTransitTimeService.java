@@ -11,7 +11,7 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * 城市间交通时长估算服务。todo 这个服务可以改用skill或者工具来实际查询城际交通用时。
+ * 城市间交通时长估算服务。todo 这个服务可以改用skill或者工具来实际查询城际交通用时
  *
  * <p>用于行程冲突检测中判断"用户是否能在两个差旅单之间完成跨城交通"。
  * 数据来源优先级：</p>
@@ -69,7 +69,7 @@ public class CityTransitTimeService {
     }
 
     /**
-     * 估算从 fromCity 到 toCity 的最短衔接时长（分钟）。
+     * 估算从 fromCity 到 toCity 的最短衔接时长（分钟）
      * 任一端为 null/空时返回 {@link #DEFAULT_MINUTES}（保守兜底，会触发 MEDIUM 提示而非放行）并记 WARN。
      */
     public int estimateMinutes(String fromCity, String toCity) {
