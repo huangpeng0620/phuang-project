@@ -49,12 +49,12 @@ public class ItineraryManageAgent extends BaseSubAgent {
         toolkit.registration().tool(travelOrderReadTools).apply();
 
         /**
-         * 查询外部预订记录(机票/酒店/火车票等)相关工具集
+         * 查询外部预订记录(机票/酒店/火车票等)工具集
          */
         toolkit.registration().tool(bookingReadTools).apply();
 
         /**
-         * 行程冲突检测(时间重叠 + 跨城衍接)相关工具集
+         * 行程冲突检测(时间重叠 + 跨城衍接)工具集
          */
         toolkit.registration().tool(travelOrderConflictTools).apply();
 
