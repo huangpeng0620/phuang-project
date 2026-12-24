@@ -54,4 +54,9 @@ public class UserProfile {
 
     /** 性别：M-男，F-女 */
     private String gender;
+
+    public UserProfile(String userId, String baseCity) {
+        this.userId = userId;
+        this.baseCity = baseCity;
+    }
 }
