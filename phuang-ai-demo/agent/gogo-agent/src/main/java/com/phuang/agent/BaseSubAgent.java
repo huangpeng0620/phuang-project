@@ -161,13 +161,12 @@ public abstract class BaseSubAgent {
     protected DynamicTimeInjectionHook dynamicTimeInjectionHook;
 
     /**
-     * 从当前请求线程上下文构造工具执行上下文，供 {@code .toolExecutionContext(...)} 注入。
-     * 未设置上下文时返回空上下文。
+     * 从当前请求线程上下文构造工具执行上下文，供 toolExecutionContext 注入
      */
     public static ToolExecutionContext createToolCtx() {
         AgentSessionContext sessionCtx = AgentSessionContextHolder.get();
         if (sessionCtx == null) {
-            log.info("[AGENT] 构建 Agent 时当前线程（{}）未携带 AgentSessionContext，工具形参 sessionCtx 将为 null，请检查上下文投递链路", Thread.currentThread().getName());
+            log.warn("[AGENT] 构建 Agent 时当前线程（{}）未携带 AgentSessionContext，工具形参 sessionCtx 将为 null，请检查上下文投递链路", Thread.currentThread().getName());
             return ToolExecutionContext.empty();
         }
         return ToolExecutionContext.builder().register(sessionCtx).build();
@@ -176,8 +175,8 @@ public abstract class BaseSubAgent {
     /**
      * 为当前请求用户构造长期记忆
      *
-     * @param factory 长期记忆工厂；为 {@code null} 时直接返回 {@code null}
-     * @return 长期记忆实例；factory 为 {@code null} 或当前线程未携带会话上下文时返回 {@code null}
+     * @param factory 长期记忆工厂
+     * @return 长期记忆实例
      */
     protected static LongTermMemory createLongTermMemory(TravelPreferenceLongTermMemoryFactory factory) {
         if (factory == null) {

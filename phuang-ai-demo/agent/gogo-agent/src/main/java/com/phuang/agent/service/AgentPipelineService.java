@@ -205,7 +205,7 @@ public class AgentPipelineService {
     }
 
     /**
-     * 从意图识别节点开始执行流水线（跳过 QueryRewritingAgent）。
+     * 从意图识别节点开始执行流水线（跳过 QueryRewritingAgent）
      *
      * <p>适用于 continuation 场景：当会话已经命中 activeAgent 但希望重新做意图识别时，
      * 直接调用 IntentRecognitionAgent → MasterAgent，避免重复改写。</p>
@@ -256,7 +256,8 @@ public class AgentPipelineService {
             return Mono.error(e);
         }
         /**
-         * 本方法跑在 LLM 调用完成后的 flatMap 里，已不在请求线程上，而 ThreadLocal 不跨线程，所以 MasterAgent 的 build() 读之前必须先把上下文投递到当前线程
+         *   由于 executeFullPipeline 方法中的 .subscribeOn(Schedulers.boundedElastic()) 逻辑, 使得意图识别后的逻辑都跑在异步线程上,
+         * 已不在请求线程上,而 ThreadLocal 不跨线程, 所以 MasterAgent 的 build() 读之前必须先把上下文投递到当前线程
          */
         bindToThread(sessionCtx);
         PlanNotebook planNotebook = plan == null ? null : masterAgentConfiguration.newPlanNotebook();
