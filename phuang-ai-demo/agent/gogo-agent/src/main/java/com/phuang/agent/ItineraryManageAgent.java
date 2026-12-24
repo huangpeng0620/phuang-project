@@ -80,7 +80,6 @@ public class ItineraryManageAgent extends BaseSubAgent {
                 .toolExecutionConfig(getToolConfig())
                 .generateOptions(getGenerateOptions())
                 .build();
-
         return agent;
     }
 }
