@@ -5,10 +5,7 @@ import com.phuang.agent.context.AgentSessionContext;
 import com.phuang.agent.context.AgentSessionContextHolder;
 import com.phuang.agent.hook.*;
 import com.phuang.agent.memory.TravelPreferenceLongTermMemoryFactory;
-import com.phuang.agent.tool.BookingReadTools;
-import com.phuang.agent.tool.TravelOrderReadTools;
-import com.phuang.agent.tool.UserInfoReadTools;
-import com.phuang.agent.tool.UserInfoWriteTools;
+import com.phuang.agent.tool.*;
 import io.agentscope.core.memory.LongTermMemory;
 import io.agentscope.core.model.ExecutionConfig;
 import io.agentscope.core.model.GenerateOptions;
@@ -86,7 +83,7 @@ public abstract class BaseSubAgent {
     protected DestinationLiveTools destinationLiveTools;
 
     /**
-     * 第三方 API Key 统一管理工具（check_/save_flight_api_key、check_/save_tuniu_api_key）。
+     * 第三方 API Key 统一管理工具（check_/save_flight_api_key、check_/save_tuniu_api_key）
      */
     @Resource
     protected ApiKeyTools apiKeyTools;
@@ -127,7 +124,7 @@ public abstract class BaseSubAgent {
     protected Model strongModelWithThinking;
 
     /**
-     * 天气 MCP 工具白名单（从 {@code app.weather-mcp.enabled-tools} 读取）。
+     * 天气 MCP 工具白名单（从 {@code app.weather-mcp.enabled-tools} 读取）
      * Spring 自动按逗号分隔解析为 {@code List<String>}。
      */
     @Value("${app.weather-mcp.enabled-tools:}")
@@ -139,7 +136,7 @@ public abstract class BaseSubAgent {
     protected McpClientWrapper oriznVisaMcpClient;
 
     /**
-     * Orizn Visa MCP 工具白名单（从 {@code app.orizn-mcp.enabled-tools} 读取）。
+     * Orizn Visa MCP 工具白名单（从 {@code app.orizn-mcp.enabled-tools} 读取）
      */
     @Value("${app.orizn-mcp.enabled-tools:}")
     protected List<String> oriznMcpEnabledTools;

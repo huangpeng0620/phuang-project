@@ -20,10 +20,8 @@ import java.util.*;
 /**
  * 后台管理员审批接口
  * <p>
- *     仅 role = ADMIN 的管理员用户可访问，用于查看待审批的审批单并做出通过/拒绝决策。
+ *     仅 role = ADMIN 的管理员用户可访问，用于查看待审批的审批单并做出通过/拒绝决策
  * </p>
- *
- * @author Hollis
  */
 @Slf4j
 @RestController
@@ -43,7 +41,7 @@ public class AdminApprovalController {
     private TravelOrderService travelOrderService;
 
     /**
-     * 查询审批单列表。
+     * 查询审批单列表
      * @param status 状态过滤（PENDING/APPROVED/REJECTED/CANCELLED），为空则返回全部
      */
     @GetMapping("/approvals")
@@ -62,7 +60,7 @@ public class AdminApprovalController {
     }
 
     /**
-     * 管理员对审批单做出决策：通过或拒绝。
+     * 管理员对审批单做出决策：通过或拒绝
      */
     @PostMapping("/approvals/{processInstanceId}/decision")
     @SaCheckLogin

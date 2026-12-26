@@ -135,7 +135,9 @@ public class ChatAgentExecutor {
                 () -> {
                     log.info("[EXECUTOR] SSE 流主流程完成 sessionId={}", sessionId);
                     if (!suspended.get() && lastResult.get() != null) {
-                        //生成推荐问题通过 SSE 推送给前端, 最后关闭流
+                        /**
+                         * 生成推荐问题并通过 SSE 推送给前端,最后关闭流
+                         */
                         sendSuggestionsThenComplete(latestUserText, lastResult.get(), lastMaskedText.get(), emitter, sessionId);
                     } else {
                         emitter.complete();
