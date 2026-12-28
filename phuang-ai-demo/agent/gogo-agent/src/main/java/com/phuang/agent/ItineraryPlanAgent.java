@@ -57,11 +57,9 @@ public class ItineraryPlanAgent extends BaseSubAgent {
     @Scope("prototype")
     public ReActAgent build() {
         Toolkit toolkit = new Toolkit(ToolkitConfig.builder()
-                .parallel(true)
+                .parallel(true) // 并行工具调用
                 .build());
-
         toolkit.createToolGroup(TOOL_CIRCUIT_BREAKER_GROUP, TOOL_CIRCUIT_BREAKER_GROUP, true);
-
         toolkit.registration().tool(policyTools).apply();
         toolkit.registration().tool(travelOrderReadTools).apply();
         toolkit.registration().tool(bookingReadTools).apply();
@@ -126,11 +124,17 @@ public class ItineraryPlanAgent extends BaseSubAgent {
         SkillBox skillBox = new SkillBox(toolkit);
         skillBox.registerSkill(skillRepository.getSkill("tuniu-cli"));
         skillBox.registerSkill(skillRepository.getSkill("html-plan"));
+        // shell 命令白名单
+        Set<String> allowedCommands = Set.of("curl", "npm", "npx", "tuniu", "rgh", "nohup", "sleep", "cat", "grep", "node", "date", "env", "which", "bash", "ls", "mkdir", "source", "echo");
         ShellCommandTool shellTool = new ShellCommandTool(
                 null,
-                Set.of("curl", "npm", "npx", "tuniu", "rgh", "nohup", "sleep", "cat", "grep", "node", "date", "env", "which", "bash", "ls", "mkdir", "source", "echo"),
+                allowedCommands,
                 null);
-        skillBox.codeExecution().withShell(shellTool).withRead().withWrite().enable();
+        skillBox.codeExecution()
+                .withShell(shellTool)
+                .withRead()
+                .withWrite()
+                .enable();
         return skillBox;
     }
 }

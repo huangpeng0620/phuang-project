@@ -372,6 +372,6 @@ public class ChatAgentExecutor {
         if (agent == null) {
             return true;
         }
-        return "MasterAgent".equals(agent.getName());
+        return MasterAgent.NAME.equals(agent.getName());
     }
 }

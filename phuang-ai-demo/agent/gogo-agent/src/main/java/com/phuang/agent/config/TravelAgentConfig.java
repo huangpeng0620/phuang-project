@@ -7,11 +7,16 @@ import com.phuang.agent.memory.TravelPreferenceLongTermMemoryFactory;
 import com.phuang.agent.memory.TravelPreferenceMemoryCache;
 import io.agentscope.core.session.Session;
 import io.agentscope.core.session.mysql.MysqlSession;
+import io.agentscope.core.skill.repository.AgentSkillRepository;
+import io.agentscope.core.skill.repository.ClasspathSkillRepository;
+import io.agentscope.core.skill.repository.FileSystemSkillRepository;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
 import javax.sql.DataSource;
+import java.io.IOException;
+import java.nio.file.Path;
 
 /**
  *
@@ -28,6 +33,20 @@ public class TravelAgentConfig {
     @Bean
     public Session agentSession(DataSource dataSource) {
         return new MysqlSession(dataSource, "gogo_travel", "agentscope_session", true);
+    }
+
+    /**
+     * 注入 skill Repository Bean
+     * @param skillPath 目录路径
+     * @return
+     * @throws IOException
+     */
+    @Bean
+    public AgentSkillRepository fileSystemSkillRepository(@Value("${travel.skill.path:classpath:skills}") String skillPath) throws IOException {
+        if (skillPath.startsWith("classpath:")) {
+            return new ClasspathSkillRepository(skillPath.substring("classpath:".length()));
+        }
+        return new FileSystemSkillRepository(Path.of(skillPath));
     }
 
     /**

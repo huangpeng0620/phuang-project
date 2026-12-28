@@ -30,6 +30,8 @@ import java.util.List;
 @Slf4j
 public abstract class BaseSubAgent {
 
+    public static final String TOOL_CIRCUIT_BREAKER_GROUP = "tool_circuit_breaker_group";
+
     /**
      * 子 Agent 工具执行超时（分钟）
      */

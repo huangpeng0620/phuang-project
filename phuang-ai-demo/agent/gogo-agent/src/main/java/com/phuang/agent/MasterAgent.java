@@ -110,8 +110,10 @@ public class MasterAgent {
     }
 
     public PlanNotebook newPlanNotebook() {
-        return PlanNotebook.builder().needUserConfirm(false)
-                .planToHint(new FixedMultiIntentPlanHint()).build();
+        return PlanNotebook.builder()
+                .needUserConfirm(false)
+                .planToHint(new FixedMultiIntentPlanHint())
+                .build();
     }
 
     private ReActAgent buildAgent(PlanNotebook planNotebook) {
