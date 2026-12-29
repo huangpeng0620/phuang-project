@@ -23,11 +23,10 @@ public class UserInteractionTools {
      * @param options 单选或多选的选项列表，直接传字符串数组，例如 ["北京", "上海", "杭州"]
      * @param fields form 的字段定义列表。name 是提交结果里的键，label 是显示名称，type 决定控件，可选 text、number、date、select、textarea。还可以配置 required、placeholder、下拉的 options，以及输入框的 min、max、step。
      * @param defaultValue 输入框的预填值。工具说明要求传字符串，例如 "500"。当前前端只在 text、date、number 中使用它，给 select 传这个字段不会预选选项
-     * @param allowOther 设为 true 时，单选或多选会多一个「其他」选项。用户选中后可以自己填写，提交的是填写的内容
+     * @param allowOther 设为 true 时,单选或多选会多一个「其他」选项,用户选中后可以自己填写，提交的是填写的内容
      * @return
      */
-    @Tool(
-            name = TOOL_NAME,
+    @Tool(name = TOOL_NAME,
             description = """ 
                     Ask the user for clarification or additional information when the request is
                     ambiguous or missing required details. Choose the appropriate ui_type:
@@ -36,33 +35,17 @@ public class UserInteractionTools {
                     'confirm' for yes/no questions, 'form' for collecting multiple fields
                     at once (provide fields), 'date' for date selection, 'number' for
                     numeric input.""")
-    public String askUser(
-            @ToolParam(name = "question", description = "The question to ask the user")
-            String question,
-            @ToolParam(name = "ui_type",
-                    description = "UI component type: text, select, multi_select, confirm, form, date, number. Defaults to 'text'.",
-                    required = false)
-            String uiType,
-            @ToolParam(
-                    name = "options",
-                    description = "Options for select/multi_select. Simple string array, e.g. [\"Beijing\", \"Shanghai\", \"Tokyo\"]",
-                    required = false)
-            List<String> options,
-            @ToolParam(
-                    name = "fields",
-                    description = "Field definitions for 'form' ui_type. Array of objects with name, label, type (text/number/date/select/textarea), placeholder, required, options, min, max, step.",
-                    required = false)
-            List<Map<String, Object>> fields,
-            @ToolParam(
-                    name = "default_value",
-                    description = "Default value for the input field (string only)",
-                    required = false)
-            Object defaultValue,
-            @ToolParam(
-                    name = "allow_other",
-                    description = "If true, adds an 'Other' option with a free-text input so users can enter custom values not in the predefined list. Use with select or multi_select.",
-                    required = false)
-            Boolean allowOther) {
+    public String askUser(@ToolParam(name = "question", description = "The question to ask the user") String question,
+                          @ToolParam(name = "ui_type",
+                                  description = "UI component type: text, select, multi_select, confirm, form, date, number. Defaults to 'text'.", required = false) String uiType,
+                          @ToolParam(name = "options",
+                                  description = "Options for select/multi_select. Simple string array, e.g. [\"Beijing\", \"Shanghai\", \"Tokyo\"]", required = false) List<String> options,
+                          @ToolParam(name = "fields",
+                                  description = "Field definitions for 'form' ui_type. Array of objects with name, label, type (text/number/date/select/textarea), placeholder, required, options, min, max, step.", required = false) List<Map<String, Object>> fields,
+                          @ToolParam(name = "default_value",
+                                  description = "Default value for the input field (string only)", required = false) Object defaultValue,
+                          @ToolParam(name = "allow_other",
+                                  description = "If true, adds an 'Other' option with a free-text input so users can enter custom values not in the predefined list. Use with select or multi_select.", required = false) Boolean allowOther) {
         String reason = question != null ? question : "Waiting for user input";
         throw new ToolSuspendException(reason);
     }

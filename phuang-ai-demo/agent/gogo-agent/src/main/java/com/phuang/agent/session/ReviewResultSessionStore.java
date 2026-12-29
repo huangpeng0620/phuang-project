@@ -58,7 +58,7 @@ public class ReviewResultSessionStore {
     public void clear(String sessionId) {
         try {
             session.delete(buildSessionKey(sessionId));
-            log.debug("[ReviewResultStore] 已清除审核结果, sessionId={}", sessionId);
+            log.info("[ReviewResultStore] 已清除审核结果, sessionId={}", sessionId);
         } catch (Exception e) {
             log.error("[ReviewResultStore] 清除审核结果失败, sessionId={}", sessionId, e);
         }
