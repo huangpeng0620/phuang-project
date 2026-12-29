@@ -45,7 +45,9 @@ public class SearchResultCaptureHook implements Hook {
     private static final String SHELL_TOOL_NAME = "execute_shell_command";
 
     private static final String CMD_FLIGHT_SEARCH = "call flight searchLowestPriceFlight";
+
     private static final String CMD_TRAIN_SEARCH = "call train searchLowestPriceTrain";
+
     private static final String CMD_HOTEL_SEARCH = "call hotel tuniuHotelSearch";
 
     @Resource
@@ -159,7 +161,7 @@ public class SearchResultCaptureHook implements Hook {
     // ============================== 搜索结果合并逻辑 ==============================
 
     /**
-     * 合并两条搜索结果，按业务唯一标识去重，保留新版本。
+     * 合并两条搜索结果，按业务唯一标识去重，保留新版本
      */
     private JSONObject mergeEntries(JSONObject oldEntry, JSONObject newEntry, SearchType type) {
         JSONObject result = new JSONObject(newEntry);  // 以新 entry 为基础（含最新 args/type）
@@ -187,7 +189,7 @@ public class SearchResultCaptureHook implements Hook {
     }
 
     /**
-     * 合并两个 JSON 数组并按业务唯一标识去重。
+     * 合并两个 JSON 数组并按业务唯一标识去重
      */
     private JSONArray mergeAndDedup(JSONArray oldList, JSONArray newList, SearchType type) {
         if (oldList == null) oldList = new JSONArray();
@@ -209,7 +211,7 @@ public class SearchResultCaptureHook implements Hook {
     }
 
     /**
-     * 生成去重 key，无法提取业务 key 时用整条 JSON 作为 key。
+     * 生成去重 key，无法提取业务 key 时用整条 JSON 作为 key
      */
     private String dedupKey(JSONObject item, SearchType type) {
         if (item == null) {
@@ -398,7 +400,7 @@ public class SearchResultCaptureHook implements Hook {
         return result;
     }
 
-    /** 从命令中截取 {@code -a '{...}'} 的入参 JSON。 */
+    /** 从命令中截取 {@code -a '{...}'} 的入参 JSON */
     private JSONObject parseArgs(String command) {
         try {
             int first = command.indexOf('{');

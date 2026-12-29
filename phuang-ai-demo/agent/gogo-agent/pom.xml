@@ -95,6 +95,13 @@
             <artifactId>caffeine</artifactId>
         </dependency>
 
+        <!-- MinIO：对象存储,用于保存行程方案 HTML -->
+        <dependency>
+            <groupId>io.minio</groupId>
+            <artifactId>minio</artifactId>
+            <version>8.5.14</version>
+        </dependency>
+
         <!-- TTL：跨线程池自动传播 ThreadLocal，解决 Reactor 线程切换时上下文丢失问题 -->
         <!--        <dependency>
                     <groupId>com.alibaba</groupId>

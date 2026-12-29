@@ -8,6 +8,9 @@ import io.agentscope.core.agent.StreamOptions;
 import io.agentscope.core.message.Msg;
 import io.agentscope.core.message.MsgRole;
 import io.agentscope.core.model.DashScopeChatModel;
+import io.agentscope.core.skill.AgentSkill;
+import io.agentscope.core.skill.SkillBox;
+import io.agentscope.core.skill.util.SkillUtil;
 import io.agentscope.core.tool.Toolkit;
 import jakarta.annotation.Resource;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -39,11 +42,28 @@ public class StreamingController {
         Toolkit toolkit = new Toolkit();
         toolkit.registerTool(new WeatherTool());
 
+/*        SkillBox skillBox = new SkillBox(toolkit);
+        skillBox.registerSkill(null);
+        skillBox.registration()
+                .skill(orderSkill)
+                .tool(new OrderTool())
+                .apply();
+        AgentSkill orderSkill = SkillUtil.createFrom(
+                skillMd,
+                resources
+        );
+        skillBox.codeExecution()
+                .withShell()
+                .withRead()
+                .withWrite()
+                .enable();*/
+
         //构建智能体
         ReActAgent reActAgent = ReActAgent.builder()
                 .name("reActAgent")
                 .model(qianwenChatModel)
                 .toolkit(toolkit)
+                //.skillBox(skillBox)
                 .build();
 
         // 配置流式选项

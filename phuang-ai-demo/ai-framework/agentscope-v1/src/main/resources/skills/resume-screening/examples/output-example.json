@@ -1,0 +1,123 @@
+{
+  "candidate_profile": {
+    "name": "张三",
+    "target_role": "资深后端开发工程师",
+    "total_years": 5,
+    "primary_languages": ["Go", "Java", "Python"],
+    "recent_company_type": "startup",
+    "education_signal": "985_211",
+    "jd_summary": "懂 Golang 的资深开发工程师，偏创业团队，需要 AI 应用落地和复杂业务系统"
+  },
+  "timeline_events": [
+    {
+      "type": "education",
+      "organization": "某 211 大学",
+      "title": "计算机科学与技术本科",
+      "start_year": null,
+      "start_month": null,
+      "end_year": null,
+      "end_month": null,
+      "is_current": false,
+      "evidence": "教育经历：某 211 大学，计算机科学与技术，本科。"
+    },
+    {
+      "type": "work",
+      "organization": "某电商公司",
+      "title": "后端工程师",
+      "start_year": 2019,
+      "start_month": 7,
+      "end_year": 2021,
+      "end_month": 6,
+      "is_current": false,
+      "evidence": "2019.07-2021.06，某电商公司，后端工程师。"
+    },
+    {
+      "type": "work",
+      "organization": "某 AI 创业公司",
+      "title": "高级后端工程师",
+      "start_year": 2021,
+      "start_month": 7,
+      "end_year": null,
+      "end_month": null,
+      "is_current": true,
+      "evidence": "2021.07-至今，某 AI 创业公司，高级后端工程师。"
+    }
+  ],
+  "dimension_scores": {
+    "ai_application_and_tooling": {
+      "level": 3,
+      "evidence": [
+        "负责 AI 视频生成平台的任务调度、计费、订单和素材管理模块",
+        "参与 RAG 客服系统落地",
+        "日常使用 Cursor 和 Claude Code 做代码重构、单测生成和接口文档梳理"
+      ]
+    },
+    "engineering_fundamentals": {
+      "level": 3,
+      "evidence": [
+        "5 年后端开发经验",
+        "技术栈：Go、Java、Python",
+        "使用 Go 重构任务队列服务"
+      ]
+    },
+    "business_system_experience": {
+      "level": 3,
+      "evidence": [
+        "负责 AI 视频生成平台的任务调度、计费、订单和素材管理模块",
+        "负责支付回调、对账和退款链路"
+      ]
+    },
+    "complexity_and_ownership": {
+      "level": 2,
+      "evidence": [
+        "将高峰期任务堆积时间从 20 分钟降低到 5 分钟内",
+        "处理过幂等、补偿和异常订单排查"
+      ]
+    },
+    "resume_credibility": {
+      "level": 3,
+      "evidence": ["时间线完整，项目与岗位职责对应，结果指标具体"]
+    },
+    "startup_fit": {
+      "level": 3,
+      "evidence": ["最近一份为 AI 创业公司，且持续 3 年以上"]
+    }
+  },
+  "positive_signals": {
+    "top_company_or_school": {"level": 1, "evidence": ["某 211 大学"]},
+    "good_experience_length": {"level": 3, "evidence": ["5 年后端开发经验"]},
+    "ai_application_experience": {"level": 3, "evidence": ["AI 视频生成平台", "RAG 客服系统"]},
+    "complex_business_system": {"level": 3, "evidence": ["计费、订单、支付、对账、退款链路"]},
+    "ai_coding_and_tool_proficiency": {"level": 3, "evidence": ["Go、Java、Python，Cursor 和 Claude Code"]},
+    "curiosity": {"level": 2, "evidence": ["尝试用 Agent 工作流自动生成接口回归用例"]}
+  },
+  "risk_signals": {
+    "typos_or_format_noise": {"level": 0, "evidence": []},
+    "work_project_mismatch": {"level": 0, "evidence": []},
+    "jd_mismatch": {"level": 0, "evidence": []},
+    "frequent_short_tenure": {"level": 0, "evidence": []},
+    "exaggeration_risk": {"level": 0, "evidence": []},
+    "tech_history_mismatch": {"level": 0, "evidence": []},
+    "middleware_only_experience": {"level": 0, "evidence": []},
+    "career_switch_risk": {"level": 0, "evidence": []},
+    "recent_big_tech_low_intent": {"level": 0, "evidence": []},
+    "outsourcing_or_vendor_project": {"level": 0, "evidence": []},
+    "consecutive_recent_outsourcing": {"level": 0, "evidence": []},
+    "poc_or_demo_inflation": {"level": 0, "evidence": []},
+    "personal_project_as_production": {"level": 0, "evidence": []},
+    "output_density_mismatch": {"level": 0, "evidence": []},
+    "tech_buzzword_stacking": {"level": 0, "evidence": []},
+    "oss_interview_prep_burst": {"level": 0, "evidence": []},
+    "repo_claims_mismatch": {"level": 0, "evidence": []},
+    "demo_dead_unverifiable": {"level": 0, "evidence": []},
+    "commit_signature_ai_only": {"level": 0, "evidence": []},
+    "personal_project_inflation": {"level": 0, "evidence": []},
+    "work_overlap_density_mismatch": {"level": 0, "evidence": []}
+  },
+  "oss_drilldown_evidence": [],
+  "recommended_questions": [
+    "AI 视频生成平台中，任务调度和计费模块的边界分别是什么？你负责了哪些核心设计？",
+    "RAG 客服系统上线后的召回质量、延迟和稳定性指标如何评估？"
+  ],
+  "notes": []
+}

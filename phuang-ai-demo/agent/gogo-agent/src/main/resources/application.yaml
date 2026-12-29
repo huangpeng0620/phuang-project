@@ -30,3 +30,10 @@ agentscope.bailian.access-key-id: xxxxxxxx # 记得改成你自己的
 agentscope.bailian.access-key-secret: xxxxxxxx # 记得改成你自己的
 agentscope.bailian.workspace-id: xxxxxxxx # 记得改成你自己的
 agentscope.bailian.index-id: xxxxxxxx # 记得改成你自己的
+
+# minio 配置
+minio.url: http://8.136.10.85:9000
+minio.accessKey: minioadmin
+minio.secretKey: minioadmin
+minio.bucketName: know-engine
+minio.endpoint: http://8.136.10.85:9000

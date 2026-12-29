@@ -8,6 +8,8 @@ import com.phuang.agent.registry.SseEmitterRegistry;
 import com.phuang.bussiness.order.repo.TravelOrderRepository;
 import io.agentscope.core.tool.Tool;
 import io.agentscope.core.tool.ToolParam;
+import io.minio.MinioClient;
+import io.minio.PutObjectArgs;
 import jakarta.annotation.Resource;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
@@ -45,7 +47,6 @@ import java.util.Map;
 @Component
 public class PlanHtmlTools {
 
-
     @Resource
     private SseEmitterRegistry emitterRegistry;
 
@@ -67,8 +68,8 @@ public class PlanHtmlTools {
      *  4.返回成功消息，提示 LLM 只需输出简短确认文案
      *
      * @param sessionCtx 会话上下文(框架自动注入)
-     * @param html      完整的方案 HTML 字符串，必须包含内联 CSS（单文件 HTML）
-     * @param title     方案标题（如"上海 → 杭州 差旅行程方案"），可选
+     * @param html      完整的方案 HTML 字符串,必须包含内联 CSS(单文件 HTML)
+     * @param title     方案标题(如"上海 → 杭州 差旅行程方案")
      * @return JSON 结果字符串
      */
     @Tool(name = "save_plan_html",
@@ -93,7 +94,7 @@ public class PlanHtmlTools {
         log.info("[PLAN_HTML] 收到方案 HTML，长度={}, sessionId={}", html.length(), sessionId);
 
         // 1. 上传 HTML 到 MinIO 持久化
-        String travelOrderId = sessionCtx != null ? sessionCtx.getTravelOrderId() : null;
+        String travelOrderId = sessionCtx.getTravelOrderId();
         String objectKey = buildObjectKey(travelOrderId, sessionId);
         String minioUrl = uploadToMinio(objectKey, html);
         boolean minioOk = minioUrl != null;

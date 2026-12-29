@@ -1,0 +1,257 @@
+{
+  "candidate_profile": {
+    "name": "李四",
+    "target_role": "AI 大模型研发工程师",
+    "total_years": 5,
+    "primary_languages": ["Python"],
+    "recent_company_type": "startup",
+    "delivery_model": "first_party_product",
+    "education_signal": "unknown",
+    "jd_summary": "AI 视频方向资深后端开发工程师，需要 AI 应用落地、视频合成等经验。"
+  },
+  "timeline_events": [
+    {
+      "type": "work",
+      "organization": "焦点视界科技有限公司",
+      "title": "AI 大模型研发工程师",
+      "start_year": 2021,
+      "start_month": 6,
+      "end_year": 2026,
+      "end_month": 6,
+      "is_current": false,
+      "evidence": "2021.06 - 2026.06，焦点视界科技有限公司 | AI 大模型研发工程师"
+    }
+  ],
+  "dimension_scores": {
+    "ai_application_and_tooling": {
+      "level": 1,
+      "evidence": [
+        "声称在 2021-2023 期间全面使用 LangGraph 与 MinerU，但这两项技术当时尚未发布，经验真实性存疑"
+      ]
+    },
+    "engineering_fundamentals": {
+      "level": 1,
+      "evidence": [
+        "声称负责 AI 视频合成全链路，但下钻发现开源仓库中无实际 FFmpeg 与 CosyVoice 实现，仅有占位符"
+      ]
+    },
+    "business_system_experience": {
+      "level": 1,
+      "evidence": [
+        "智能客服系统升级，具体职责边界描述模糊"
+      ]
+    },
+    "complexity_and_ownership": {
+      "level": 1,
+      "evidence": [
+        "核心系统设计的具体贡献和技术决策缺乏实质性证据描述"
+      ]
+    },
+    "resume_credibility": {
+      "level": 1,
+      "evidence": [
+        "触发严重的技术穿越（在 2024 年前使用 LangGraph/MinerU）及开源项目脱钩包装"
+      ]
+    },
+    "startup_fit": {
+      "level": 1,
+      "evidence": [
+        "大模型研发履历涉嫌严重包装，不符合创业团队求真务实的文化"
+      ]
+    }
+  },
+  "positive_signals": {
+    "top_company_or_school": {
+      "level": 0,
+      "evidence": []
+    },
+    "good_experience_length": {
+      "level": 2,
+      "evidence": ["5 年开发经验"]
+    },
+    "ai_application_experience": {
+      "level": 1,
+      "evidence": ["了解 LangChain/LangGraph 等框架的概念"]
+    },
+    "complex_business_system": {
+      "level": 1,
+      "evidence": ["涉及视频生成概念"]
+    },
+    "ai_coding_and_tool_proficiency": {
+      "level": 0,
+      "evidence": []
+    },
+    "curiosity": {
+      "level": 1,
+      "evidence": ["关注前沿技术栈"]
+    }
+  },
+  "risk_signals": {
+    "typos_or_format_noise": {
+      "level": 0,
+      "evidence": []
+    },
+    "work_project_mismatch": {
+      "level": 2,
+      "evidence": [
+        "2021-2023 年项目声称使用当时尚未问世的框架，与技术史实严重脱节"
+      ]
+    },
+    "jd_mismatch": {
+      "level": 0,
+      "evidence": []
+    },
+    "frequent_short_tenure": {
+      "level": 0,
+      "evidence": []
+    },
+    "exaggeration_risk": {
+      "level": 3,
+      "evidence": [
+        "开源项目实际代码与简历声称差距极大，大量核心功能仅有占位符注释"
+      ]
+    },
+    "tech_history_mismatch": {
+      "level": 3,
+      "evidence": [
+        "岗位职称穿越：2021.6 挂大模型工程师；技术栈穿越：在 2024.01 发布前使用 LangGraph，在 2024.07 开源前使用 MinerU，属于严重穿越"
+      ]
+    },
+    "middleware_only_experience": {
+      "level": 0,
+      "evidence": []
+    },
+    "outsourcing_or_vendor_project": {
+      "level": 0,
+      "evidence": []
+    },
+    "consecutive_recent_outsourcing": {
+      "level": 0,
+      "evidence": []
+    },
+    "career_switch_risk": {
+      "level": 0,
+      "evidence": []
+    },
+    "recent_big_tech_low_intent": {
+      "level": 0,
+      "evidence": []
+    },
+    "poc_or_demo_inflation": {
+      "level": 0,
+      "evidence": []
+    },
+    "personal_project_as_production": {
+      "level": 0,
+      "evidence": []
+    },
+    "output_density_mismatch": {
+      "level": 0,
+      "evidence": []
+    },
+    "tech_buzzword_stacking": {
+      "level": 2,
+      "evidence": [
+        "堆砌较多前沿 AI 词汇（FastAPI/LangGraph/MinerU/CosyVoice）但缺乏实际掌握"
+      ]
+    },
+    "oss_interview_prep_burst": {
+      "level": 3,
+      "evidence": [
+        "下钻发现该开源仓库 commit 密集发生于 2 周内，具有明显的面试突击包装特征"
+      ]
+    },
+    "repo_claims_mismatch": {
+      "level": 3,
+      "evidence": [
+        "反向计算闭环得分仅 0.25，核心 FFmpeg 和 CosyVoice 均无代码实现"
+      ]
+    },
+    "demo_dead_unverifiable": {
+      "level": 2,
+      "evidence": [
+        "简历所列 Demo URL 探测返回 404 状态码，且项目内无截图或录屏备份"
+      ]
+    },
+    "commit_signature_ai_only": {
+      "level": 1,
+      "evidence": [
+        "单次 commit 增加行数过千，且无具体 commit 描述信息"
+      ]
+    },
+    "personal_project_inflation": {
+      "level": 2,
+      "evidence": [
+        "将面试突击的个人作品包装为主要项目经历展示"
+      ]
+    },
+    "work_overlap_density_mismatch": {
+      "level": 2,
+      "evidence": [
+        "在焦点视界任职全职工作期间，密集在 2 周内向个人开源仓库提交 100+ commit，密度与在职状态冲突"
+      ]
+    }
+  },
+  "oss_drilldown_evidence": [
+    {
+      "repo": "lisi/ai-video-all-in-one",
+      "platform": "github",
+      "url": "https://github.com/lisi/ai-video-all-in-one",
+      "drilldown_status": "completed",
+      "repo_age_days": 45,
+      "first_commit_at": "2025-05-10T10:00:00Z",
+      "last_commit_at": "2025-05-24T08:00:00Z",
+      "commit_count": 105,
+      "burst_score": 0.92,
+      "ai_coauthor_ratio": 0.75,
+      "single_commit_oversize_ratio": 0.35,
+      "weekday_offhour_ratio": 0.65,
+      "star_count": 1,
+      "fork_count": 0,
+      "external_contributor_count": 0,
+      "issue_open_count": 0,
+      "pr_open_count": 0,
+      "release_count": 0,
+      "has_ci": false,
+      "demo_url_status": "404",
+      "closed_loop_score": 0.25,
+      "claim_evidence": [
+        {
+          "claim": "工作流编排",
+          "level": 1,
+          "evidence": "仅有 LangGraph 依赖，无实际状态机图节点定义"
+        },
+        {
+          "claim": "CosyVoice 语音生成",
+          "level": 1,
+          "evidence": "只有 TODO 占位注释，无 cosyvoice SDK 导入和调用逻辑"
+        },
+        {
+          "claim": "FFmpeg 视频拼接合成",
+          "level": 0,
+          "evidence": "src/ 下完全无 ffmpeg 命令行组装或子进程执行代码"
+        },
+        {
+          "claim": "OSS 自动上传",
+          "level": 2,
+          "evidence": "包含基本的 oss_upload.py，但逻辑简单无重试与分片机制"
+        }
+      ],
+      "verdict": "interview_prep_burst",
+      "work_overlap_commits": 105,
+      "work_overlap_density_per_workday": 10.5,
+      "evidence": [
+        "lisi/ai-video-all-in-one 仓龄仅 45 天，105 个 commit 集中在 2 周内（burst_score=0.92），且 demo 链接返回 404 状态"
+      ]
+    }
+  ],
+  "recommended_questions": [
+    "请讲述你在焦点视界科技有限公司作为大模型工程师的具体工作职责。2021-2023 年大模型尚未成熟前，你的具体业务项目是什么？",
+    "简历提及在 2021-2023 年使用 LangGraph 和 MinerU，请问你当时使用的是哪个内测版本？具体踩过哪些因为技术不成熟导致的坑？",
+    "你 GitHub 上的 ai-video-all-in-one 项目在 2025.05 期间进行了大量提交，但核心的视频拼接和语音生成均只有占位符，请问你目前本地的完整实现是怎样的？"
+  ],
+  "notes": [
+    "经历与技术里程碑发生严重冲突（技术穿越与提前包装），触发 tech_history_mismatch level 3。",
+    "开源项目下钻验证为高蓬蓬提交且核心业务闭环落空（得分仅 0.25），Demo 为 404 死链接，触发 oss_interview_prep_burst 和 repo_claims_mismatch 等高危下钻风险信号。"
+  ]
+}
