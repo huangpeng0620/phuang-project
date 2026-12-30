@@ -29,6 +29,8 @@ import java.time.Duration;
 import java.util.List;
 import java.util.Set;
 
+import static com.phuang.agent.hook.ToolCircuitBreakerHook.TOOL_CIRCUIT_BREAKER_GROUP;
+
 /**
  * 行程规划子智能体
  */
