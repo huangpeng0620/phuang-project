@@ -5,10 +5,7 @@ import io.agentscope.core.memory.autocontext.AutoContextMemory;
 import io.agentscope.core.model.Model;
 
 /**
- * 统一构建带自动压缩/卸载能力的 {@link AutoContextMemory}，用于抑制多 Agent 多轮对话中的
- * 输入 token 膨胀
- *
- * @author huangpeng
+ * 统一构建带自动压缩/卸载能力的 {@link AutoContextMemory}, 用于抑制多 Agent 多轮对话中的输入 token 膨胀
  */
 public final class AgentMemoryFactory {
 
@@ -46,7 +43,7 @@ public final class AgentMemoryFactory {
     }
 
     /**
-     * 构建调优后的 {@link AutoContextConfig}
+     * 构建调优后的 AutoContextConfig
      */
     public static AutoContextConfig tunedConfig() {
         return AutoContextConfig.builder()
@@ -60,10 +57,10 @@ public final class AgentMemoryFactory {
     }
 
     /**
-     * 使用调优配置创建一个 {@link AutoContextMemory} 实例
+     * 使用调优配置创建一个 AutoContextMemory 实例
      *
      * @param model 用于历史摘要/压缩的模型（大负载卸载本身不消耗模型，仅摘要策略会用到）
-     * @return 新的 {@link AutoContextMemory} 实例
+     * @return 新的 AutoContextMemory 实例
      */
     public static AutoContextMemory create(Model model) {
         return new AutoContextMemory(tunedConfig(), model);

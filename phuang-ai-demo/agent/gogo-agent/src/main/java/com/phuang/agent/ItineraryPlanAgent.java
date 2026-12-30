@@ -14,7 +14,6 @@ import io.agentscope.core.hook.PendingToolRecoveryHook;
 import io.agentscope.core.memory.LongTermMemory;
 import io.agentscope.core.memory.LongTermMemoryMode;
 import io.agentscope.core.memory.autocontext.AutoContextHook;
-import io.agentscope.core.memory.autocontext.AutoContextMemory;
 import io.agentscope.core.model.ExecutionConfig;
 import io.agentscope.core.plan.PlanNotebook;
 import io.agentscope.core.skill.SkillBox;
@@ -82,20 +81,20 @@ public class ItineraryPlanAgent extends BaseSubAgent {
         LongTermMemory longTermMemory = createLongTermMemory(memoryFactory);
 
         PlanNotebook planNotebook = PlanNotebook.builder()
+                // 由于规划智能体本身规划完就需要用户确认才能交由预订智能体,因此这里 needUserConfirm 设置为 false 即可
                 .needUserConfirm(false)
                 .build();
 
         if (capturedSessionId != null) {
+            //注册了监听计划变化的回调, 用来向前端推送任务进度
             planNotebook.addChangeHook("plan_progress_notifier", (nb, plan) -> progressNotifierHook.sendPlanUpdate(capturedSessionId, plan));
         }
-
-        AutoContextMemory memory = AgentMemoryFactory.create(stableModel);
 
         ReActAgent agent = ReActAgent.builder()
                 .name("ItineraryPlanAgent")
                 .description("智能行程规划专家，负责方案生成、比价分析、审核修复闭环")
                 .model(strongModelWithThinking)
-                .memory(memory)
+                .memory(AgentMemoryFactory.create(stableModel))
                 .longTermMemory(longTermMemory)
                 .longTermMemoryMode(LongTermMemoryMode.AGENT_CONTROL)
                 .toolkit(toolkit)
@@ -116,7 +115,6 @@ public class ItineraryPlanAgent extends BaseSubAgent {
                 .maxIters(MAX_ITERATIONS)
                 .generateOptions(getEnableThinkingGenerateOptions(2048))
                 .build();
-
         return agent;
     }
 
@@ -125,7 +123,8 @@ public class ItineraryPlanAgent extends BaseSubAgent {
         skillBox.registerSkill(skillRepository.getSkill("tuniu-cli"));
         skillBox.registerSkill(skillRepository.getSkill("html-plan"));
         // shell 命令白名单
-        Set<String> allowedCommands = Set.of("curl", "npm", "npx", "tuniu", "rgh", "nohup", "sleep", "cat", "grep", "node", "date", "env", "which", "bash", "ls", "mkdir", "source", "echo");
+        Set<String> allowedCommands = Set.of("curl", "npm", "npx", "tuniu", "rgh", "nohup", "sleep", "cat", "grep",
+                "node", "date", "env", "which", "bash", "ls", "mkdir", "source", "echo");
         ShellCommandTool shellTool = new ShellCommandTool(
                 null,
                 allowedCommands,

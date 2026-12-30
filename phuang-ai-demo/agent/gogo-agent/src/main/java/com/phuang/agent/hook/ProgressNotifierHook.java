@@ -604,7 +604,8 @@ public class ProgressNotifierHook implements Hook {
     }
 
     /**
-     * 序列化 → 脱敏 → 通过 emitter 发送。异常向上抛出，调用方决定日志与降级策略。
+     * 序列化 → 脱敏 → 通过 emitter 发送
+     * 异常向上抛出，调用方决定日志与降级策略
      */
     private void sendRawEvent(SseEmitter emitter, String eventName, Object data) throws IOException {
         String masked = SensitiveMasker.mask(JSON.toJSONString(data));
@@ -612,7 +613,7 @@ public class ProgressNotifierHook implements Hook {
     }
 
     /**
-     * 统一 SSE 出口：调用 {@link #sendRawEvent} 并吞掉常见的断连异常。
+     * 统一 SSE 出口：调用 {@link #sendRawEvent} 并吞掉常见的断连异常
      *
      * <p>所有对前端可见的 progress / thinking 事件都应经过此方法，避免手机号、身份证、
      * 银行卡号、邮箱、API Key、KV 秘钥等敏感字段外泄。{@link SensitiveMasker} 使用带边界的
@@ -632,22 +633,30 @@ public class ProgressNotifierHook implements Hook {
     // ============ PlanNotebook 计划变化推送 ============
 
     /**
-     * 当 PlanNotebook 计划发生变化（创建/修改/子任务状态更新/完成）时，
-     * 通过 SSE 向前端推送 {@code plan_update} 事件，包含当前任务列表及其状态。
-     *
-     * <p>事件 JSON 格式：
-     * <pre>
+     * 当 PlanNotebook 计划发生变化(创建、修改、子任务状态更新、完成)时,通过 SSE 向前端推送 {@code plan_update} 事件, 包含当前任务列表及其状态
+     * 事件 JSON 格式:
      * {
-     *   "type": "plan_update",
-     *   "agentName": "ItineraryPlanAgent",
-     *   "planName": "行程规划",
-     *   "tasks": [
-     *     { "idx": 0, "name": "搜索航班", "state": "done" },
-     *     { "idx": 1, "name": "搜索酒店", "state": "in_progress" },
-     *     { "idx": 2, "name": "预订机票", "state": "todo" }
-     *   ]
+     *     "type": "plan_update",
+     *     "agentName": "ItineraryPlanAgent",
+     *     "planName": "行程规划",
+     *     "tasks": [
+     *         {
+     *             "idx": 0,
+     *             "name": "搜索航班",
+     *             "state": "done"
+     *         },
+     *         {
+     *             "idx": 1,
+     *             "name": "搜索酒店",
+     *             "state": "in_progress"
+     *         },
+     *         {
+     *             "idx": 2,
+     *             "name": "预订机票",
+     *             "state": "todo"
+     *         }
+     *     ]
      * }
-     * </pre>
      */
     public void sendPlanUpdate(String sessionId, Plan plan) {
         if (sessionId == null) {
@@ -674,11 +683,11 @@ public class ProgressNotifierHook implements Hook {
         try {
             // 计划/任务名理论上不含敏感字段，但仍走统一脱敏出口，防御性覆盖
             sendRawEvent(emitter, "plan_update", data);
-            log.debug("[PLAN_UPDATE] 已推送任务列表 sessionId={}, tasks={}", sessionId, subtasks != null ? subtasks.size() : 0);
+            log.info("[PLAN_UPDATE] 已推送任务列表 sessionId={}, tasks={}", sessionId, subtasks != null ? subtasks.size() : 0);
         } catch (IllegalStateException e) {
-            log.debug("[PLAN_UPDATE] 发送失败，emitter 已完成: {}", e.getMessage());
+            log.error("[PLAN_UPDATE] 发送失败，emitter 已完成: {}", e.getMessage());
         } catch (IOException e) {
-            log.debug("[PLAN_UPDATE] 发送失败（网络异常）: {}", e.getMessage());
+            log.error("[PLAN_UPDATE] 发送失败（网络异常）: {}", e.getMessage());
         }
     }
 

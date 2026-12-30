@@ -29,7 +29,7 @@ public class SearchCandidateStore {
     }
 
     /**
-     * 计算按用户隔离的 Redis Key。
+     * 计算按用户隔离的 Redis Key
      */
     public static String keyOf(String userId) {
         String uid = (userId == null || userId.trim().isEmpty())
@@ -111,8 +111,7 @@ public class SearchCandidateStore {
     }
 
     /**
-     * 根据行程参数拼接所有可能的 field 名，通过 HMGET 一次性精确查询。
-     * 包含去程交通、返程交通、目的地酒店。
+     * 根据行程参数拼接所有可能的 field 名，通过 HMGET 一次性精确查询(包含去程交通、返程交通、目的地酒店)
      *
      * @param userId        用户 ID
      * @param origin        出发地城市
@@ -121,8 +120,7 @@ public class SearchCandidateStore {
      * @param returnDate    返程日期
      * @return field → JSON 字符串的映射，不存在的 field 不会出现在结果中
      */
-    public Map<String, String> loadByTrip(String userId, String origin, String destination,
-                                          String departureDate, String returnDate) {
+    public Map<String, String> loadByTrip(String userId, String origin, String destination, String departureDate, String returnDate) {
         List<String> fields = List.of(flightField(origin, destination, departureDate),
                 trainField(origin, destination, departureDate),
                 flightField(destination, origin, returnDate),

@@ -21,6 +21,7 @@ public class UserApiKeyEntry {
     private Long id;
 
     private String userId;
+
     private String provider;
 
     /** AES 加密后的 API Key（Base64 编码） */

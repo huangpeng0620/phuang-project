@@ -23,20 +23,15 @@ import java.util.Map;
 /**
  * 搜索结果自动捕获 Hook
  *
- * <p>监听 {@link PostActingEvent}：当 {@code execute_shell_command} 执行的是 tuniu
- * <b>搜索类</b>命令（机票/火车票/酒店搜索）且返回成功时，自动将 stdout 中的原始搜索结果
- * 写入 Redis（按用户隔离），供 {@link ItineraryPlannerTools}
- * 在 {@code candidates="from_redis"} 模式下直接读取。</p>
+ * <p>
+ *     监听 PostActingEvent, 当 execute_shell_command 执行的是 tuniu搜索类命令（机票/火车票/酒店搜索）且返回成功时，自动将 stdout 中的原始搜索结果
+ * 写入 Redis（按用户隔离）, 后续 plan_itinerary 从 Redis 读取这些候选，组合并生成行程方案。
  *
- * <p>识别的搜索命令：
- * <ul>
- *   <li>{@code tuniu call flight searchLowestPriceFlight} → 机票搜索</li>
- *   <li>{@code tuniu call train searchLowestPriceTrain} → 火车票搜索</li>
- *   <li>{@code tuniu call hotel tuniuHotelSearch} → 酒店搜索</li>
- * </ul>
+ * 识别的搜索命令:
+ * - tuniu call flight searchLowestPriceFlight : 机票搜索
+ * - tuniu call train searchLowestPriceTrain : 火车票搜索
+ * - tuniu call hotel tuniuHotelSearch : 酒店搜索
  * </p>
- *
- * @author Hollis
  */
 @Slf4j
 @Component
@@ -152,8 +147,7 @@ public class SearchResultCaptureHook implements Hook {
             log.info("[SearchCapture] 合并搜索结果, userId={}, field={}, type={}, mergedSize={}", userId, field, searchType, listSize(entryToStore, searchType));
         } else {
             entryToStore = entry;
-            log.info("[SearchCapture] 首次捕获搜索结果, userId={}, field={}, type={}, size={}",
-                    userId, field, searchType, listSize(entry, searchType));
+            log.info("[SearchCapture] 首次捕获搜索结果, userId={}, field={}, type={}, size={}", userId, field, searchType, listSize(entry, searchType));
         }
         searchCandidateStore.put(userId, field, entryToStore);
     }
@@ -326,7 +320,7 @@ public class SearchResultCaptureHook implements Hook {
     // ============================== CLI 结果解析工具方法 ==============================
 
     /**
-     * 提取 {@link ToolResultBlock} 中的文本内容。
+     * 提取 {@link ToolResultBlock} 中的文本内容
      */
     private String extractResultText(ToolResultBlock toolResult) {
         if (toolResult == null || toolResult.isSuspended() || toolResult.getOutput() == null) {
@@ -352,7 +346,7 @@ public class SearchResultCaptureHook implements Hook {
     }
 
     /**
-     * 从可能夹杂日志的文本中提取并解析第一个 JSON 对象。
+     * 从可能夹杂日志的文本中提取并解析第一个 JSON 对象
      */
     private JSONObject parseJson(String text) {
         if (text == null || text.isBlank()) {
@@ -409,7 +403,7 @@ public class SearchResultCaptureHook implements Hook {
                 return JSON.parseObject(command.substring(first, last + 1));
             }
         } catch (Exception e) {
-            log.debug("[SearchCapture] 解析命令入参失败: {}", e.getMessage());
+            log.error("[SearchCapture] 解析命令入参失败: {}", e.getMessage());
         }
         return null;
     }

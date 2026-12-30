@@ -36,7 +36,7 @@ public class ApiKeyTools {
 
     /**
      * 已支持的第三方服务 provider 配置
-     * 使用 {@link LinkedHashMap} 保证迭代顺序与展示一致。
+     * 使用 {@link LinkedHashMap} 保证迭代顺序与展示一致
      */
     private static final Map<String, ProviderConfig> PROVIDERS = new LinkedHashMap<>();
 
@@ -47,44 +47,6 @@ public class ApiKeyTools {
 
     @Resource
     private ApiKeyService apiKeyService;
-
-    // ──────────────────────────────────────────────────────────────────────────
-    // 机票服务（flight-manager）
-    // ──────────────────────────────────────────────────────────────────────────
-
-//    @Tool(name = "check_flight_api_key",
-//          description = "检查当前用户是否已配置航班助手的 API Key。"
-//                      + "在使用航班助手执行任何航班（flight-manager）进行机票的搜索、预订等操作之前必须先调用此工具。"
-//                      + "若返回 hasKey=false，需要引导用户前往 https://h5.133.cn/webapp/pages/mcpApiKey 获取 API Key，"
-//                      + "然后使用 save_flight_api_key 工具保存。")
-//    public Map<String, Object> checkFlightApiKey(AgentSessionContext sessionCtx) {
-//        ProviderConfig cfg = PROVIDERS.get("flight-manager");
-//        String userId = sessionCtx.getUserId();
-//        boolean hasKey = apiKeyService.hasApiKey(userId, cfg.name());
-//        logger.info("[TOOL][check_flight_api_key] userId={}, hasKey={}", userId, hasKey);
-//
-//        if (hasKey) {
-//            return Map.of(
-//                    "hasKey", true,
-//                    "message", "✅ 机票 API Key 已配置，可以直接使用航班服务。"
-//            );
-//        } else {
-//            return Map.of(
-//                    "hasKey", false,
-//                    "message", "❌ 尚未配置机票 API Key。请引导用户前往 " + cfg.guideUrl()
-//                             + " 获取 API Key，获取后请用户提供 Key，然后调用 save_flight_api_key 保存。"
-//            );
-//        }
-//    }
-
-//    @Tool(name = "save_flight_api_key",
-//          description = "保存用户的航班助手 API Key。用户从 https://h5.133.cn/webapp/pages/mcpApiKey 获取 Key 后，"
-//                      + "调用此工具加密保存，后续航班操作自动复用。")
-//    public Map<String, Object> saveFlightApiKey(
-//            AgentSessionContext sessionCtx,
-//            @ToolParam(name = "api_key", description = "用户提供的机票 API Key（sk_per_ 开头的字符串）") String apiKey) {
-//        return saveApiKey("flight-manager", sessionCtx, apiKey, "机票");
-//    }
 
     // ──────────────────────────────────────────────────────────────────────────
     // 途牛服务（tuniu-cli）
@@ -101,12 +63,10 @@ public class ApiKeyTools {
         log.info("[TOOL][check_tuniu_api_key] userId={}, hasKey={}", userId, hasKey);
 
         if (hasKey) {
-            return Map.of("hasKey", true,
-                    "message", "✅ 途牛 API Key 已配置，可以直接使用途牛旅行服务。");
+            return Map.of("hasKey", true, "message", "✅ 途牛 API Key 已配置，可以直接使用途牛旅行服务。");
         } else {
-            return Map.of("hasKey", false,
-                    "message", "❌ 尚未配置途牛 API Key。请引导用户前往 " + cfg.guideUrl()
-                            + " 获取 API Key，获取后请用户提供 Key，然后调用 save_tuniu_api_key 保存。");
+            return Map.of("hasKey", false, "message", "❌ 尚未配置途牛 API Key。请引导用户前往 " + cfg.guideUrl()
+                    + " 获取 API Key，获取后请用户提供 Key，然后调用 save_tuniu_api_key 保存。");
         }
     }
 
@@ -128,8 +88,7 @@ public class ApiKeyTools {
      * @param apiKey      用户输入的明文 Key
      * @param displayName 中文显示名（用于提示信息，如"机票"/"途牛"）
      */
-    private Map<String, Object> saveApiKey(String providerKey, AgentSessionContext sessionCtx,
-                                           String apiKey, String displayName) {
+    private Map<String, Object> saveApiKey(String providerKey, AgentSessionContext sessionCtx, String apiKey, String displayName) {
         ProviderConfig cfg = PROVIDERS.get(providerKey);
         String userId = sessionCtx.getUserId();
 
@@ -143,11 +102,9 @@ public class ApiKeyTools {
         }
 
         apiKeyService.saveApiKey(userId, cfg.name(), apiKey.trim());
-        log.info("[TOOL][save_{}_api_key] userId={}, keyPrefix={}", providerKey, userId,
-                apiKey.length() > 8 ? apiKey.substring(0, 8) + "..." : "***");
+        log.info("[TOOL][save_{}_api_key] userId={}, keyPrefix={}", providerKey, userId, apiKey.length() > 8 ? apiKey.substring(0, 8) + "..." : "***");
 
-        return Map.of("success", true,
-                "message", "✅ " + displayName + " API Key 已保存，后续服务调用将自动使用。"
+        return Map.of("success", true, "message", "✅ " + displayName + " API Key 已保存，后续服务调用将自动使用。"
         );
     }
 }

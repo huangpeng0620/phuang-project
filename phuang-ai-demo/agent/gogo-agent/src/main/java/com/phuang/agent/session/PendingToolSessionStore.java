@@ -11,7 +11,7 @@ import org.springframework.stereotype.Component;
  * 集群化 ask_user 暂停状态共享存储
  *
  * <p>
- *     当 Agent 触发 {@link io.agentscope.core.tool.ToolSuspendException} 并进入 TOOL_SUSPENDED 状态时，将发起提问的 agentName、toolUseId 等关键元数据持久化到 ASJ
+ *     当 Agent 触发 {@link io.agentscope.core.tool.ToolSuspendException} 并进入 TOOL_SUSPENDED 状态时, 将发起提问的 agentName、toolUseId 等关键元数据持久化到 ASJ
  * {@link Session}（MySQL / Redis），使集群任意节点在收到用户回复时均可重建 Agent 实例并完成续跑，而无需依赖 {@link AgentSessionManager} 本地内存
  * </p>
  */
@@ -47,7 +47,7 @@ public class PendingToolSessionStore {
      * 从共享 Session 读取 ask_user 暂停状态
      *
      * @param sessionId 对话会话 ID
-     * @return {@link PendingToolState}，若不存在则返回 null
+     * @return PendingToolState
      */
     public PendingToolState get(String sessionId) {
         try {
@@ -62,7 +62,7 @@ public class PendingToolSessionStore {
      * 清除共享 Session 中的 ask_user 暂停状态
      *
      * <p>
-     *     在续跑成功完成或中断后调用，保证下一轮不会误读到残留状态
+     *     在续跑成功完成或中断后调用, 保证下一轮不会误读到残留状态
      * </p>
      * @param sessionId 对话会话 ID
      */

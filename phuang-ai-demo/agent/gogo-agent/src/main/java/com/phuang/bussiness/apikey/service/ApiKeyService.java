@@ -52,9 +52,9 @@ public class ApiKeyService {
     }
 
     /**
-     * 获取用户的 API Key（明文）。优先从 Redis 缓存读取，未命中则查数据库并回填缓存。
+     * 获取用户的 API Key（明文）。优先从 Redis 缓存读取，未命中则查数据库并回填缓存
      *
-     * @return 明文 API Key，若不存在返回 null
+     * @return 明文 API Key
      */
     public String getApiKey(String userId, String provider) {
         if (userId == null || provider == null) {
@@ -66,11 +66,11 @@ public class ApiKeyService {
         try {
             String cached = redisTemplate.opsForValue().get(cacheKey);
             if (cached != null) {
-                logger.debug("[ApiKey] Redis 缓存命中, userId={}, provider={}", userId, provider);
+                log.debug("[ApiKey] Redis 缓存命中, userId={}, provider={}", userId, provider);
                 return decrypt(cached);
             }
         } catch (Exception e) {
-            logger.warn("[ApiKey] Redis 读取失败, 降级到数据库", e);
+            log.error("[ApiKey] Redis 读取失败, 降级到数据库", e);
         }
 
         // 2. 数据库查询
@@ -108,31 +108,30 @@ public class ApiKeyService {
         String encrypted = encrypt(apiKey);
 
         // 1. 数据库 upsert：先删后插
-        apiKeyMapper.delete(
-                new LambdaQueryWrapper<UserApiKeyEntry>()
-                        .eq(UserApiKeyEntry::getUserId, userId)
-                        .eq(UserApiKeyEntry::getProvider, provider));
+        apiKeyMapper.delete(new LambdaQueryWrapper<UserApiKeyEntry>()
+                .eq(UserApiKeyEntry::getUserId, userId)
+                .eq(UserApiKeyEntry::getProvider, provider));
         apiKeyMapper.insert(new UserApiKeyEntry(userId, provider, encrypted));
-        logger.info("[ApiKey] API Key 已加密保存到数据库, userId={}, provider={}", userId, provider);
+        log.info("[ApiKey] API Key 已加密保存到数据库, userId={}, provider={}", userId, provider);
 
         // 2. 更新 Redis 缓存
         String cacheKey = REDIS_KEY_PREFIX + provider + ":" + userId;
         try {
             redisTemplate.opsForValue().set(cacheKey, encrypted, CACHE_TTL);
         } catch (Exception e) {
-            logger.warn("[ApiKey] Redis 缓存更新失败", e);
+            log.error("[ApiKey] Redis 缓存更新失败", e);
         }
     }
 
     /**
-     * 检查用户是否已配置指定 provider 的 API Key。
+     * 检查用户是否已配置指定 provider 的 API Key
      */
     public boolean hasApiKey(String userId, String provider) {
         return getApiKey(userId, provider) != null;
     }
 
     /**
-     * 删除用户的 API Key。
+     * 删除用户的 API Key
      */
     public void deleteApiKey(String userId, String provider) {
         apiKeyMapper.delete(new LambdaQueryWrapper<UserApiKeyEntry>()
@@ -174,7 +173,7 @@ public class ApiKeyService {
     }
 
     /**
-     * 将配置密钥通过 SHA-256 哈希后取前 16 字节作为 AES-128 密钥。
+     * 将配置密钥通过 SHA-256 哈希后取前 16 字节作为 AES-128 密钥
      */
     private SecretKeySpec deriveAesKey(String secret) {
         try {

@@ -27,16 +27,13 @@ public class PolicyTools {
         return resolvePolicyJson(sessionCtx, city, "query_travel_policy");
     }
 
-    @Tool(name = "check_travel_policy",
-            description = "校验行程或订单是否符合差旅政策，返回合规结果和超标说明")
-    public String checkTravelPolicy(
-            AgentSessionContext sessionCtx,
-            @ToolParam(name = "city", description = "目的城市") String city,
-            @ToolParam(name = "order_summary", description = "订单摘要JSON，例如 {\"type\":\"HOTEL\",\"amount\":450}") String orderSummary) {
+    @Tool(name = "check_travel_policy", description = "校验行程或订单是否符合差旅政策，返回合规结果和超标说明")
+    public String checkTravelPolicy(AgentSessionContext sessionCtx,
+                                    @ToolParam(name = "city", description = "目的城市") String city,
+                                    @ToolParam(name = "order_summary", description = "订单摘要JSON，例如 {\"type\":\"HOTEL\",\"amount\":450}") String orderSummary) {
 
         log.info("[TOOL][check_travel_policy] city={}, orderSummary={}", city, orderSummary);
-        TravelPolicy policy = JSON.parseObject(
-                resolvePolicyJson(sessionCtx, city, "check_travel_policy"), TravelPolicy.class);
+        TravelPolicy policy = JSON.parseObject(resolvePolicyJson(sessionCtx, city, "check_travel_policy"), TravelPolicy.class);
         PolicyCheckResult result = travelPolicyService.checkCompliance(orderSummary, policy);
         String json = JSON.toJSONString(result);
         log.info("[TOOL][check_travel_policy] done");
