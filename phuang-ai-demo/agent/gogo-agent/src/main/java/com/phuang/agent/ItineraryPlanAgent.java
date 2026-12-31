@@ -33,6 +33,10 @@ import static com.phuang.agent.hook.ToolCircuitBreakerHook.TOOL_CIRCUIT_BREAKER_
 
 /**
  * 行程规划子智能体
+ * <p>
+ *     核心职责: 行程规划、交通酒店推荐
+ *     例如用户说: 帮我看看下周一去北京坐飞机还是高铁比较合适。
+ * </p>
  */
 @Configuration("itineraryPlanAgentConfiguration")
 public class ItineraryPlanAgent extends BaseSubAgent {
@@ -41,6 +45,8 @@ public class ItineraryPlanAgent extends BaseSubAgent {
      * 行程规划 Agent 最大推理迭代次数
      */
     private static final int MAX_ITERATIONS = 30;
+
+    public static final String NAME = "ItineraryPlanAgent";
 
     @Resource
     protected SearchResultCaptureHook searchResultCaptureHook;
@@ -93,7 +99,7 @@ public class ItineraryPlanAgent extends BaseSubAgent {
         }
 
         ReActAgent agent = ReActAgent.builder()
-                .name("ItineraryPlanAgent")
+                .name(NAME)
                 .description("智能行程规划专家，负责方案生成、比价分析、审核修复闭环")
                 .model(strongModelWithThinking)
                 .memory(AgentMemoryFactory.create(stableModel))

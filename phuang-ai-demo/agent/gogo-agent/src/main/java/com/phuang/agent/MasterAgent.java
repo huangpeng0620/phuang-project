@@ -8,7 +8,7 @@ import com.phuang.agent.hook.ProgressNotifierHook;
 import com.phuang.agent.hook.SessionPersistenceHook;
 import com.phuang.agent.memory.AgentMemoryFactory;
 import com.phuang.agent.memory.TravelPreferenceLongTermMemoryFactory;
-import com.phuang.agent.plan.FixedMultiIntentPlanHint;
+import com.phuang.agent.tool.planner.FixedMultiIntentPlanHint;
 import com.phuang.agent.session.MultiIntentPlanSessionStore;
 import com.phuang.agent.tool.UserInteractionTools;
 import io.agentscope.core.ReActAgent;

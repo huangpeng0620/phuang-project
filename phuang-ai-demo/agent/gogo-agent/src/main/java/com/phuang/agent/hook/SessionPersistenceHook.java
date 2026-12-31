@@ -7,7 +7,6 @@ import io.agentscope.core.hook.Hook;
 import io.agentscope.core.hook.HookEvent;
 import io.agentscope.core.hook.PostCallEvent;
 import io.agentscope.core.hook.PreCallEvent;
-import io.agentscope.core.memory.Memory;
 import io.agentscope.core.session.Session;
 import jakarta.annotation.Resource;
 import lombok.extern.slf4j.Slf4j;
@@ -62,7 +61,7 @@ public class SessionPersistenceHook implements Hook {
     }
 
     /**
-     * ReActAgent（持有 {@link Memory}）的 Session 持久化：沿用 StateModule 原生 saveTo/loadIfExists。
+     * ReActAgent Session 持久化: 沿用 StateModule 原生 saveTo/loadIfExists
      */
     private Mono<Void> persistReActAgent(HookEvent event, ReActAgent reActAgent, String sessionKey,
                                          String sessionId, String agentName, boolean resuming,
