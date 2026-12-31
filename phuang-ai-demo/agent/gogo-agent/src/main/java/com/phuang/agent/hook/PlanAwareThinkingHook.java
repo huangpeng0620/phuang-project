@@ -49,9 +49,9 @@ public class PlanAwareThinkingHook implements Hook {
                 planning,
                 planNotebook.getCurrentPlan());
         if (planning) {
-            // Planning 阶段: 什么都不用做，默认用思考模式
+            // Planning 阶段: 默认使用思考模式
         } else {
-            // Execute 阶段: 关闭思考，快速执行
+            // Execute 阶段: 关闭思考,快速执行
             disableThinking(event);
         }
     }

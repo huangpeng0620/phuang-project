@@ -83,7 +83,7 @@ public class ItineraryPlanAgent extends BaseSubAgent {
         LongTermMemory longTermMemory = createLongTermMemory(memoryFactory);
 
         PlanNotebook planNotebook = PlanNotebook.builder()
-                // 由于规划智能体本身规划完就需要用户确认才能交由预订智能体,因此这里 needUserConfirm 设置为 false 即可
+                // 由于规划智能体本身规划完就需要用户确认才能交由预订智能体,因此这里 needUserConfirm 设置为 false 即可,表示计划推进过程中无需用户逐步确认
                 .needUserConfirm(false)
                 .build();
 
