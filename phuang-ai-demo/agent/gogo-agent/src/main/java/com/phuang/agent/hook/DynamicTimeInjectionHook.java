@@ -15,12 +15,11 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * 动态时间注入 Hook: 在每轮 LLM 推理前，向 inputMessages 中插入一条包含当前时间的 system 消息
+ * 动态时间注入 Hook: 在每轮 LLM 推理前向 inputMessages 中插入一条包含当前时间的 system 消息
  *
  * <p>
  * 目的: 保持 system prompt（第一条 system message）文本在同一天内完全稳定,使百炼隐式缓存能够命中前缀（~4000 token 按 20% 计费）, 而动态时间作为第二条 system message 注入,不影响前缀匹配
  * 注入位置: 紧跟第一条 SYSTEM 角色消息之后（index=1）, 仅当 messages 第一条是 SYSTEM 角色时才插入,否则跳过
- * 优先级 = 1，在所有其他 Hook（包括 AutoContextHook）之前执行, 确保时间信息在后续 Hook 处理之前就已就位
  * </p>
  */
 @Slf4j
@@ -29,7 +28,9 @@ public class DynamicTimeInjectionHook implements Hook {
 
     @Override
     public int priority() {
-        // 最先执行，在 AutoContextHook（默认优先级）之前
+        /**
+         * 确保在 AutoContextHook (priority = 0) 后面执行,如果先插入动态时间，它后续重建消息列表时可能把这条时间消息丢掉
+         */
         return 1;
     }
 
@@ -70,7 +71,6 @@ public class DynamicTimeInjectionHook implements Hook {
         for (int i = 1; i < messages.size(); i++) {
             newMessages.add(messages.get(i));
         }
-
         event.setInputMessages(newMessages);
         log.info("[DYNAMIC_TIME] 已注入动态时间: {}", timeContext);
         return Mono.just(event);

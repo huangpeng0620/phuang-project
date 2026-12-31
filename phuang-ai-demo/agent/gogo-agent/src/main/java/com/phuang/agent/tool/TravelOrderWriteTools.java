@@ -57,7 +57,6 @@ public class TravelOrderWriteTools {
 
     /**
      * 提交审批（同时创建差旅单 + 审批单, 双向关联）
-     * @return
      */
     @Tool(name = "submit_travel_approval", description = """
             一次性创建差旅申请单（差旅单）和审批单，并将两者双向关联,执行步骤：
@@ -71,7 +70,6 @@ public class TravelOrderWriteTools {
                                        @ToolParam(name = "departure_date", description = "出发日期，必须为 YYYY-MM-DD 格式，例如 2026-07-15") String departureDate,
                                        @ToolParam(name = "return_date", description = "返回日期，必须为 YYYY-MM-DD 格式，例如 2026-07-18") String returnDate,
                                        @ToolParam(name = "purpose", description = "出差事由") String purpose) {
-
         String userId = sessionCtx.getUserId();
         log.info("[TOOL][submit_travel_approval] userId={}, destination={}, departureDate={}, returnDate={}", userId, destination, departureDate, returnDate);
         // =========================== 入参校验 =================================
